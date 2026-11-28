@@ -1,5 +1,5 @@
 import AppKit
-import ImageIO
+import Combine
 import SwiftUI
 
 /// Composition root: builds the services, wires them together and owns the long-lived UI objects.
@@ -12,7 +12,11 @@ final class AppCoordinator {
     private let hotkey: HotkeyService
     private let clipboard = ClipboardService()
     private let encoder = ImageEncodingService()
-    private let history = ScreenshotHistoryRepository()
+    private let library = ImageLibrary()
+    private let librarian: LibraryService
+    private var clipboardMonitor: ClipboardMonitor!
+    private var browserWindow: NSWindow?
+    private var cancellables: Set<AnyCancellable> = []
     private let notifications = NotificationService()
     private let capture: CaptureCoordinator
     private var menuBar: MenuBarController!
@@ -36,20 +40,24 @@ final class AppCoordinator {
         let geometry = self.geometry
         let provider: () -> AppSettings = { settingsModel.settings }
         let exporter = ScreenshotExporter(clipboard: clipboard, storage: FileStorageService(), encoder: encoder)
+        librarian = LibraryService(library: library, metadata: MetadataFileWriter(),
+                                   analyzer: OnDeviceImageAnalyzer(), settings: provider)
         capture = CaptureCoordinator(
             settings: settings, geometry: geometry, permissions: permissions, capturer: SCKCaptureService(),
             regionSelector: RegionSelectionController(geometry: geometry, settings: provider),
             windowSelector: WindowSelectionController(geometry: geometry, settings: provider),
-            exporter: exporter, bookmarks: bookmarks, history: history)
+            exporter: exporter, bookmarks: bookmarks, recorder: librarian)
     }
 
     // MARK: Lifecycle
 
     func start() {
+        ShareFiles.removeAll()
         settings.applyAppearance()
         buildUI()
         wireCapture()
         registerHotkey()
+        wireLibrary()
         Task { await loadRecents() }
         if !settings.settings.hasCompletedOnboarding || permissions.refresh() != .granted {
             showOnboarding()
@@ -58,6 +66,7 @@ final class AppCoordinator {
     }
 
     func stop() {
+        clipboardMonitor?.setEnabled(false)
         capture.cancel()
         hotkey.unregister()
         hotkeyBackend.shutdown()
@@ -68,6 +77,13 @@ final class AppCoordinator {
     private func buildUI() {
         countdownPanel = CountdownPanelController { [weak self] in self?.capture.cancel() }
         preview = PreviewController(encoder: encoder) { [weak self] image in self?.copyAgain(image) }
+        let librarian = self.librarian
+        let sharing = ShareController(encoder: encoder, clipboard: clipboard) { await librarian.analysis(for: $0) }
+        preview.sharing = sharing
+        preview.textAvailable = { [weak self] in self?.settings.settings.analyzeContent ?? false }
+        preview.onSaved = { [weak self] image, url in
+            self?.librarian.record(ImageBox(image: image), source: .capture, mode: nil, savedURL: url, date: Date())
+        }
 
         let actions = MenuActions(
             capture: { [weak self] mode in self?.startCapture(mode) },
@@ -80,6 +96,7 @@ final class AppCoordinator {
             openURL: { NSWorkspace.shared.open($0) },
             openLast: { [weak self] in if let u = self?.recentFiles.first { NSWorkspace.shared.open(u) } },
             cancel: { [weak self] in self?.capture.cancel() },
+            browser: { [weak self] in self?.showBrowser() },
             settings: { [weak self] in self?.showSettings() },
             about: { NSApp.activate(); NSApp.orderFrontStandardAboutPanel(nil) },
             quit: { NSApp.terminate(nil) })
@@ -180,21 +197,56 @@ final class AppCoordinator {
         }
     }
 
-    private func copyFile(_ url: URL) {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-            presentError(StorageError.folderUnavailable(url.path))
-            return
-        }
-        copyAgain(image)
+    private func loadRecents() async {
+        let items = await library.all()
+        recentFiles = Array(items.compactMap { $0.savedPath.map { URL(fileURLWithPath: $0) } }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }.prefix(10))
     }
 
-    private func loadRecents() async {
-        guard settings.settings.historyEnabled else { return }
-        let entries = await history.all()
-        recentFiles = entries.compactMap { $0.filePath.map { URL(fileURLWithPath: $0) } }
-            .filter { FileManager.default.fileExists(atPath: $0.path) }
-        recentFiles = Array(recentFiles.prefix(10))
+    // MARK: Image library
+
+    private func wireLibrary() {
+        clipboardMonitor = ClipboardMonitor(
+            isOwnChange: { [weak self] in self?.clipboard.ownChangeCount == $0 },
+            onImage: { [weak self] image in
+                self?.librarian.record(image, source: .clipboard, mode: nil, savedURL: nil, date: Date())
+            })
+        // Fires with the current value first, then on every change.
+        settings.$settings
+            .map { [$0.libraryEnabled && $0.clipboardHistoryEnabled ? 1 : 0, $0.libraryMaxItems,
+                    $0.libraryMaxMegabytes, $0.historyRetentionDays] }
+            .removeDuplicates()
+            .sink { [weak self] values in
+                self?.clipboardMonitor.setEnabled(values[0] == 1)
+                // @Published emits before the value is stored: apply the limits on the next turn.
+                Task { @MainActor [weak self] in await self?.librarian.enforceLimits() }
+            }
+            .store(in: &cancellables)
+        var reported = false
+        librarian.onMetadataError = { [weak self] error in
+            guard !reported else { return } // once per session; the screenshot itself was saved
+            reported = true
+            self?.presentMessage(title: L10n.t("error.metadataTitle"), text: error.localizedDescription)
+        }
+    }
+
+    private func showBrowser() {
+        if browserWindow == nil {
+            let librarian = self.librarian
+            let sharing = ShareController(encoder: encoder, clipboard: clipboard) { await librarian.analysis(for: $0) }
+            let model = LibraryBrowserModel(library: library, librarian: librarian, clipboard: clipboard,
+                                            encoder: encoder, sharing: sharing)
+            let view = LibraryBrowserView(model: model, settings: settings)
+            let w = NSWindow(contentViewController: NSHostingController(rootView: view))
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            w.setContentSize(NSSize(width: 1040, height: 660))
+            w.isReleasedWhenClosed = false
+            w.center()
+            browserWindow = w
+        }
+        browserWindow?.title = L10n.t("browser.title")
+        NSApp.activate()
+        browserWindow?.makeKeyAndOrderFront(nil)
     }
 
     // MARK: Windows & dialogs
@@ -202,12 +254,17 @@ final class AppCoordinator {
     private func showSettings() {
         settings.refreshSystemState()
         if settingsWindow == nil {
-            let history = self.history
+            let library = self.library
+            let monitor = clipboardMonitor
             let actions = HistoryActions(
-                load: { await history.all() },
-                clear: { await history.clear() },
-                remove: { await history.remove(id: $0) },
-                copy: { [weak self] in self?.copyFile($0) })
+                usage: {
+                    let items = await library.all()
+                    return LibraryUsage(count: items.count, bytes: items.reduce(0) { $0 + $1.byteSize },
+                                        diskCapacity: await library.diskCapacity())
+                },
+                clear: { await library.clear() },
+                openBrowser: { [weak self] in self?.showBrowser() },
+                pasteboardAccess: { monitor?.access ?? .allowed })
             let view = SettingsView(model: settings, history: actions)
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
             w.title = L10n.t("menu.settings")

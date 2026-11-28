@@ -35,7 +35,7 @@ final class CaptureCoordinator {
     private let countdownService: Countdowning
     private let exporter: ScreenshotExporter
     private let bookmarks: BookmarkServicing
-    private let history: ScreenshotHistoryRepositoryProtocol
+    private let recorder: ImageRecording
     private let tickInterval: Duration
     private let settleDelay: Duration
 
@@ -51,7 +51,7 @@ final class CaptureCoordinator {
     init(settings: SettingsModel, geometry: DisplayGeometryServicing, permissions: PermissionsServicing,
          capturer: ScreenCapturing, regionSelector: RegionSelecting, windowSelector: WindowSelecting,
          countdown: Countdowning = CountdownService(), exporter: ScreenshotExporter,
-         bookmarks: BookmarkServicing, history: ScreenshotHistoryRepositoryProtocol,
+         bookmarks: BookmarkServicing, recorder: ImageRecording,
          tickInterval: Duration = .seconds(1), settleDelay: Duration = .milliseconds(150)) {
         self.settings = settings
         self.geometry = geometry
@@ -62,7 +62,7 @@ final class CaptureCoordinator {
         self.countdownService = countdown
         self.exporter = exporter
         self.bookmarks = bookmarks
-        self.history = history
+        self.recorder = recorder
         self.tickInterval = tickInterval
         self.settleDelay = settleDelay
     }
@@ -158,7 +158,9 @@ final class CaptureCoordinator {
             let directory = bookmarks.selectedFolder() ?? StoragePaths.defaultDirectory
             let sequence = settings.nextSequence()
             let outcome = await exporter.export(shot, settings: settings.settings, directory: directory, sequence: sequence)
-            await recordHistory(shot: shot, outcome: outcome)
+            // Returns at once; storing and analysing never delay the screenshot.
+            recorder.record(ImageBox(image: shot.image), source: .capture, mode: shot.mode,
+                            savedURL: outcome.savedURL, date: shot.date)
 
             if outcome.status == .failed {
                 throw outcome.saveError ?? outcome.clipboardError ?? CaptureError.captureFailed("export failed")
@@ -262,14 +264,6 @@ final class CaptureCoordinator {
     private func displayID(for target: Target) -> UInt32 {
         let rect = rect(of: target)
         return geometry.displays().max { $0.frame.intersection(rect).area < $1.frame.intersection(rect).area }?.id ?? 0
-    }
-
-    private func recordHistory(shot: CapturedImage, outcome: ExportOutcome) async {
-        let s = settings.settings
-        guard s.historyEnabled else { return }
-        let entry = HistoryEntry(id: UUID(), date: shot.date, mode: shot.mode, width: shot.width, height: shot.height,
-                                 format: s.format, filePath: outcome.savedURL?.path, status: outcome.status)
-        await history.add(entry, maxEntries: s.historyMaxEntries, retentionDays: s.historyRetentionDays)
     }
 }
 

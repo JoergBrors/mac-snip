@@ -29,6 +29,7 @@ struct MenuActions {
     var openURL: (URL) -> Void
     var openLast: () -> Void
     var cancel: () -> Void
+    var browser: () -> Void
     var settings: () -> Void
     var about: () -> Void
     var quit: () -> Void
@@ -120,6 +121,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
         recentItem.submenu = recentMenu
         menu.addItem(recentItem)
+        menu.addItem(ClosureMenuItem(title: L10n.t("menu.browser")) { [actions] in actions.browser() })
         menu.addItem(ClosureMenuItem(title: L10n.t("menu.openLast"), enabled: !recent.isEmpty) { [actions] in actions.openLast() })
         menu.addItem(ClosureMenuItem(title: L10n.t("menu.cancel"), enabled: isBusy()) { [actions] in actions.cancel() })
         menu.addItem(.separator())

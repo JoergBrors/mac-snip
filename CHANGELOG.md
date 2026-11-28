@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.0 – 2026-11-28
+
+Release notes: [docs/releases/v1.1.0.md](docs/releases/v1.1.0.md).
+
+### Added
+
+- Opt-in image history for screenshots and clipboard images, stored compressed, limited by count, age and size (at
+  most 5 % of the disk).
+- On-device description and structuring with Vision and Apple Intelligence.
+- Image history browser with search and filters.
+- One `.metadaten.json` file per saved image, including a description of the picture.
+- Sharing from the preview and the browser, optionally with description or recognized text, with embedded
+  metadata or as a ZIP package; the preview thumbnail can be dragged into other apps.
+
+### Fixed
+
+- The preview and the floating countdown were hidden because MacSnip was not the active app (also in 1.0.0).
+
+### Changed
+
+- The metadata-only history was replaced by the image history; it has to be enabled again.
+
 ## 1.0.0 – 2026-11-28
 
 First release. Release notes: [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md).

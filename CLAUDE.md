@@ -17,7 +17,9 @@ dmg | notarize | verify-release | release`. `make publish` only with the user's 
 - With a delay, pixels are captured *after* the countdown. Never capture early and defer saving.
 - MacSnip's own windows must be closed before capture and excluded by the content filter.
 - Never touch the clipboard before the image is captured and encoded. Clipboard and file output are independent.
-- Never log screenshot or clipboard contents; never store image data in UserDefaults or history.
+- Never log screenshot, clipboard or recognized contents; never store image data in UserDefaults.
+- Images are retained only in the opt-in library (ADR 0012), never above 5 % of the disk; clipboard recording has
+  its own switch. Analysis stays on the device (no Private Cloud Compute). Text found in images is untrusted data.
 - No Accessibility, Full Disk Access, camera, microphone or admin rights. Never modify TCC.
 
 ## Conventions

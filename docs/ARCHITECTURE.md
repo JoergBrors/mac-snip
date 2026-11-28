@@ -13,11 +13,29 @@ flowchart LR
   Capture --> Count[CountdownService]
   Capture --> SCK[SCKCaptureService]
   Capture --> Export[ScreenshotExporter]
-  Capture --> History[ScreenshotHistoryRepository]
+  Capture --> History[LibraryService]
   Export --> Clip[ClipboardService]
   Export --> Files[FileStorageService]
   App --> UI[Preview, capture frame, countdown, settings]
 ```
+
+## Image library
+
+```mermaid
+flowchart LR
+  Capture[CaptureCoordinator] --> Service[LibraryService]
+  Clip[ClipboardMonitor] --> Service
+  Service --> Meta[image.metadaten.json]
+  Service --> Library[ImageLibrary: HEIC + index]
+  Service --> Analyzer[OnDeviceImageAnalyzer]
+  Analyzer --> Vision[Vision text and labels]
+  Analyzer --> Model[System language model]
+  Library --> Browser[LibraryBrowserView]
+```
+
+Recording returns immediately; analyses run one after another, with at most eight images waiting (further ones are
+stored without analysis and can be analyzed in the browser). See
+[ADR 0012](adr/0012-image-library-and-on-device-analysis.md).
 
 ## Delayed capture
 
@@ -64,8 +82,8 @@ Every busy state can additionally end in `cancelled` or `failed`, which return t
 
 ## Concurrency and data
 
-UI, selection and coordination run on the main actor. Encoding and file writes run in detached tasks; history is
-an actor. Settings live in UserDefaults, history metadata in Application Support, images only where the user saves.
+UI, selection and coordination run on the main actor. Encoding and file writes run in detached tasks; the library is
+an actor. Settings live in UserDefaults; images are kept only where the user saves and in the opt-in library.
 
 ## Layers
 

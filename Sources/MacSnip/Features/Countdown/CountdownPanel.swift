@@ -55,6 +55,7 @@ final class CountdownPanelController {
         p.backgroundColor = .clear
         p.hasShadow = true
         p.level = .floating
+        p.hidesOnDeactivate = false // MacSnip is usually not the active app
         p.isReleasedWhenClosed = false
         p.sharingType = .none
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]

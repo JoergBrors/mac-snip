@@ -16,7 +16,8 @@ final class SettingsAndHistoryTests: XCTestCase {
         XCTAssertEqual(s.shortcut, .defaultShortcut)
         XCTAssertTrue(s.copyToClipboard)
         XCTAssertFalse(s.autoSave)
-        XCTAssertFalse(s.historyEnabled)
+        XCTAssertFalse(s.libraryEnabled)
+        XCTAssertFalse(s.clipboardHistoryEnabled)
         XCTAssertEqual(s.format, .png)
     }
 
@@ -86,38 +87,6 @@ final class SettingsAndHistoryTests: XCTestCase {
         XCTAssertEqual(v.shortcut, .defaultShortcut)
     }
 
-    private func entry(daysAgo: Double, now: Date) -> HistoryEntry {
-        HistoryEntry(id: UUID(), date: now.addingTimeInterval(-daysAgo * 86_400), mode: .region, width: 1, height: 1,
-                     format: .png, filePath: nil, status: .success)
-    }
-
-    func testRetention() {
-        let now = Date()
-        let entries = [entry(daysAgo: 40, now: now), entry(daysAgo: 2, now: now),
-                       entry(daysAgo: 1, now: now), entry(daysAgo: 3, now: now)]
-        let kept = HistoryRetention.apply(entries, maxEntries: 2, retentionDays: 30, now: now)
-        XCTAssertEqual(kept, [entries[2], entries[1]])
-    }
-
-    func testHistoryRepositoryKeepsSavedFiles() async throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let shot = dir.appendingPathComponent("a.png")
-        try Data([1]).write(to: shot)
-        let file = dir.appendingPathComponent("history.json")
-        var e = entry(daysAgo: 0, now: Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded()))
-        e.filePath = shot.path
-        await ScreenshotHistoryRepository(fileURL: file).add(e, maxEntries: 5, retentionDays: 5)
-        let reloaded = ScreenshotHistoryRepository(fileURL: file)
-        let all = await reloaded.all()
-        XCTAssertEqual(all, [e])
-        await reloaded.clear()
-        let empty = await reloaded.all()
-        XCTAssertTrue(empty.isEmpty)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: shot.path))
-    }
-
     func testLocalizationsAreComplete() throws {
         func table(_ lang: String) throws -> [String: String] {
             let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings",
@@ -127,7 +96,7 @@ final class SettingsAndHistoryTests: XCTestCase {
         let en = try table("en"), de = try table("de")
         XCTAssertEqual(Set(en.keys), Set(de.keys))
         for (key, value) in en {
-            for token in ["%@", "%ld"] {
+            for token in ["%@", "%ld", "%%"] {
                 XCTAssertEqual(value.components(separatedBy: token).count,
                                de[key]?.components(separatedBy: token).count, key)
             }
@@ -135,6 +104,7 @@ final class SettingsAndHistoryTests: XCTestCase {
         let enumKeys = CaptureMode.allCases.map(\.titleKey) + DelayTiming.allCases.map(\.titleKey)
             + DirectoryStructure.allCases.map(\.titleKey) + ClipboardMode.allCases.map(\.titleKey)
             + AppearanceMode.allCases.map(\.titleKey) + AppLanguage.allCases.map(\.titleKey)
+            + ImageSource.allCases.map(\.titleKey) + ContentCategory.allCases.map(\.titleKey)
         for key in enumKeys { XCTAssertNotNil(en[key], key) }
         XCTAssertEqual(L10n.t("menu.captureRegion", in: "de"), "Bildschirmausschnitt erfassen")
     }

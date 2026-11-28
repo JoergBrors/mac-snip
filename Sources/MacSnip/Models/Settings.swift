@@ -42,9 +42,12 @@ struct AppSettings: Codable, Equatable, Sendable {
     // Preview
     var previewSeconds = 5.0
 
-    // History
-    var historyEnabled = false
-    var historyMaxEntries = 50
+    // Image library (history). Nothing is retained unless the user enables it.
+    var libraryEnabled = false
+    var clipboardHistoryEnabled = false
+    var analyzeContent = true
+    var libraryMaxItems = 200
+    var libraryMaxMegabytes = 1000
     var historyRetentionDays = 30
 
     /// Returns a copy with every value clamped into its valid range.
@@ -54,7 +57,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         s.overlayOpacity = min(max(s.overlayOpacity, 0.05), 0.85)
         s.jpegQuality = min(max(s.jpegQuality, 0.1), 1.0)
         s.previewSeconds = min(max(s.previewSeconds, 1), 30)
-        s.historyMaxEntries = min(max(s.historyMaxEntries, 1), 500)
+        s.libraryMaxItems = min(max(s.libraryMaxItems, 1), 5000)
+        s.libraryMaxMegabytes = min(max(s.libraryMaxMegabytes, 50), 100_000)
         s.historyRetentionDays = min(max(s.historyRetentionDays, 1), 3650)
         s.sequenceCounter = max(s.sequenceCounter, 0)
         if !s.shortcut.isValid { s.shortcut = .defaultShortcut }

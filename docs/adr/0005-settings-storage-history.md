@@ -1,6 +1,6 @@
 # ADR 0005: Local storage for settings, files and history
 
-Status: accepted (2026-11-28)
+Status: accepted (2026-11-28); history decision superseded by [ADR 0012](0012-image-library-and-on-device-analysis.md)
 
 ## Decision
 

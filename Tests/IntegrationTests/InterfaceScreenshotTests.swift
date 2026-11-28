@@ -62,9 +62,48 @@ final class InterfaceScreenshotTests: XCTestCase {
                                       launchService: StubLaunch(), permissions: StubPermissions())
             let onboarding = OnboardingView(model: model) {}
             record(try await snapshot(onboarding), "onboarding-\(language.rawValue)")
-            let actions = HistoryActions(load: { [] }, clear: {}, remove: { _ in }, copy: { _ in })
+            let actions = HistoryActions(usage: { LibraryUsage() }, clear: {}, openBrowser: {},
+                                         pasteboardAccess: { .allowed })
             record(try await snapshot(SettingsView(model: model, history: actions)), "settings-\(language.rawValue)")
         }
+    }
+
+    func testScreenshotLibraryBrowser() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = ImageLibrary(root: root, diskCapacity: 500_000_000_000)
+        var settings = AppSettings()
+        settings.language = .de
+        settings.libraryEnabled = true
+        let repository = MemorySettingsRepository()
+        repository.settings = settings
+        let model = SettingsModel(repository: repository, bookmarks: StubBookmarks(),
+                                  launchService: StubLaunch(), permissions: StubPermissions())
+        for (index, title) in ["Rechnung 4711", "Fehlermeldung beim Build", "Quartalszahlen"].enumerated() {
+            let added = await library.add(
+                ImageBox(image: makeImage(width: 600, height: 360, gray: 0.35 + 0.2 * CGFloat(index))),
+                source: index == 1 ? .clipboard : .capture, mode: .region, savedPath: nil, date: Date(),
+                limits: LibraryLimits(maxItems: 10, maxBytes: 10_000_000, retentionDays: 30))
+            var analysis = OnDeviceImageAnalyzer.combine(
+                content: ExtractedContent(text: "\(title)\nwww.example.com"), model: nil, language: "de")
+            analysis.title = title
+            analysis.summary = "Beispieleintrag für die Dokumentation."
+            analysis.category = .document
+            analysis.tags = ["Beispiel", "Test"]
+            analysis.facts = [Fact(label: "Betrag", value: "249,90 EUR")]
+            await library.setAnalysis(analysis, for: try XCTUnwrap(added).id)
+        }
+        let librarian = LibraryService(library: library, metadata: MetadataFileWriter(),
+                                       analyzer: OnDeviceImageAnalyzer()) { model.settings }
+        let browser = LibraryBrowserModel(library: library, librarian: librarian,
+                                          clipboard: MockClipboard(), encoder: ImageEncodingService(),
+                                          sharing: ShareController(encoder: ImageEncodingService(),
+                                                                   clipboard: MockClipboard()) {
+                                              await librarian.analysis(for: $0)
+                                          })
+        await browser.reload()
+        record(try await snapshot(LibraryBrowserView(model: browser, settings: model)
+            .frame(width: 1000, height: 620)), "library-browser-de")
     }
 
     // MARK: Rendering

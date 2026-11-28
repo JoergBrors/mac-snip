@@ -92,6 +92,8 @@ final class MockCapturer: ScreenCapturing, @unchecked Sendable {
     func copyImage(png: Data, tiff: Data) throws { if fail { throw ClipboardError.writeFailed }; images += 1 }
     func copyFilePath(_ url: URL) throws { paths.append(url) }
     func copyFileURL(_ url: URL) throws { fileURLs.append(url) }
+    var texts: [String] = []
+    func copyText(_ text: String) throws { texts.append(text) }
 }
 
 final class MockStorage: FileStoring, @unchecked Sendable {
@@ -104,12 +106,11 @@ final class MockStorage: FileStoring, @unchecked Sendable {
     }
 }
 
-actor MockHistory: ScreenshotHistoryRepositoryProtocol {
-    var entries: [HistoryEntry] = []
-    func all() -> [HistoryEntry] { entries }
-    func add(_ e: HistoryEntry, maxEntries: Int, retentionDays: Int) { entries.append(e) }
-    func remove(id: UUID) { entries.removeAll { $0.id == id } }
-    func clear() { entries = [] }
+@MainActor final class MockRecorder: ImageRecording {
+    var records: [(source: ImageSource, savedURL: URL?)] = []
+    func record(_ image: ImageBox, source: ImageSource, mode: CaptureMode?, savedURL: URL?, date: Date) {
+        records.append((source, savedURL))
+    }
 }
 
 @MainActor final class MockHotkeyBackend: HotkeyBackend {

@@ -1,12 +1,17 @@
-import ImageIO
 import SwiftUI
+
+struct LibraryUsage: Equatable, Sendable {
+    var count = 0
+    var bytes: Int64 = 0
+    var diskCapacity: Int64 = 0
+}
 
 /// Operations the history tab needs; injected by the composition root.
 struct HistoryActions {
-    var load: @Sendable () async -> [HistoryEntry]
+    var usage: @Sendable () async -> LibraryUsage
     var clear: @Sendable () async -> Void
-    var remove: @Sendable (UUID) async -> Void
-    var copy: @MainActor (URL) -> Void
+    var openBrowser: @MainActor () -> Void
+    var pasteboardAccess: @MainActor () -> PasteboardAccess
 }
 
 struct SettingsView: View {
@@ -190,94 +195,69 @@ private struct OutputTab: View {
 private struct HistoryTab: View {
     @ObservedObject var model: SettingsModel
     let actions: HistoryActions
-    @State private var entries: [HistoryEntry] = []
+    @State private var usage = LibraryUsage()
+    @State private var confirmClear = false
 
     var body: some View {
         Form {
             Section {
-                Toggle(L10n.t("settings.history.enable"), isOn: $model.settings.historyEnabled)
-                Text(L10n.t("settings.history.help")).font(.caption).foregroundStyle(.secondary)
-                Stepper(value: $model.settings.historyMaxEntries, in: 1...500, step: 10) {
-                    Text(L10n.t("settings.history.max", model.settings.historyMaxEntries))
+                Toggle(L10n.t("settings.library.enable"), isOn: $model.settings.libraryEnabled)
+                Text(L10n.t("settings.library.help")).font(.caption).foregroundStyle(.secondary)
+                Toggle(L10n.t("settings.library.clipboard"), isOn: $model.settings.clipboardHistoryEnabled)
+                    .disabled(!model.settings.libraryEnabled)
+                Text(L10n.t("settings.library.clipboardHelp")).font(.caption).foregroundStyle(.secondary)
+                if model.settings.libraryEnabled && model.settings.clipboardHistoryEnabled {
+                    Text(L10n.t(actions.pasteboardAccess().titleKey)).font(.caption)
+                        .foregroundStyle(actions.pasteboardAccess() == .allowed ? Color.secondary : Color.orange)
                 }
+            }
+            Section {
+                Toggle(L10n.t("settings.library.analyze"), isOn: $model.settings.analyzeContent)
+                Text(L10n.t(AppleIntelligenceDescriber.status.titleKey)).font(.caption).foregroundStyle(.secondary)
+                Text(L10n.t("settings.library.analyzeHelp")).font(.caption).foregroundStyle(.secondary)
+            }
+            Section(L10n.t("settings.library.storage")) {
+                Stepper(value: $model.settings.libraryMaxItems, in: 1...5000, step: 25) {
+                    Text(L10n.t("settings.library.maxItems", model.settings.libraryMaxItems))
+                }
+                Stepper(value: $model.settings.libraryMaxMegabytes, in: 50...100_000, step: 250) {
+                    Text(L10n.t("settings.library.maxSize", model.settings.libraryMaxMegabytes))
+                }
+                Text(L10n.t("settings.library.effective", Self.size(effective),
+                            Self.size(LibraryQuota.ceiling(diskCapacity: usage.diskCapacity))))
+                    .font(.caption).foregroundStyle(.secondary)
                 Stepper(value: $model.settings.historyRetentionDays, in: 1...3650) {
                     Text(L10n.t("settings.history.days", model.settings.historyRetentionDays))
                 }
+                Text(L10n.t("settings.library.usage", usage.count, Self.size(usage.bytes)))
                 HStack {
-                    Text(L10n.t("settings.history.count", entries.count)).foregroundStyle(.secondary)
+                    Button(L10n.t("menu.browser")) { actions.openBrowser() }
                     Spacer()
-                    Button(L10n.t("settings.history.clear"), role: .destructive) {
-                        Task { await actions.clear(); entries = await actions.load() }
-                    }
-                    .disabled(entries.isEmpty)
+                    Button(L10n.t("settings.history.clear"), role: .destructive) { confirmClear = true }
+                        .disabled(usage.count == 0)
                 }
                 Text(L10n.t("settings.history.clearHelp")).font(.caption).foregroundStyle(.secondary)
             }
-            if !entries.isEmpty {
-                Section {
-                    ForEach(entries) { entry in
-                        HistoryRow(entry: entry, copy: actions.copy) {
-                            Task { await actions.remove(entry.id); entries = await actions.load() }
-                        }
-                    }
-                }
-            }
         }
         .formStyle(.grouped)
-        .task { entries = await actions.load() }
-    }
-}
-
-private struct HistoryRow: View {
-    let entry: HistoryEntry
-    let copy: @MainActor (URL) -> Void
-    let remove: () -> Void
-    @State private var thumbnail: NSImage?
-
-    private var file: URL? {
-        entry.filePath.flatMap { FileManager.default.fileExists(atPath: $0) ? URL(fileURLWithPath: $0) : nil }
-    }
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Group {
-                if let thumbnail { Image(nsImage: thumbnail).resizable().scaledToFit() }
-                else { Image(systemName: "photo").foregroundStyle(.secondary) }
-            }
-            .frame(width: 56, height: 36)
-            .accessibilityHidden(true)
-            VStack(alignment: .leading) {
-                Text(entry.date.formatted(date: .abbreviated, time: .standard))
-                Text("\(L10n.t(entry.mode.titleKey)) · \(entry.width) × \(entry.height) · \(entry.format.title)")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            icon("doc.on.doc", "preview.copy") { if let file { copy(file) } }.disabled(file == nil)
-            icon("arrow.up.forward.app", "preview.open") { if let file { NSWorkspace.shared.open(file) } }
-                .disabled(file == nil)
-            icon("folder", "preview.reveal") {
-                if let file { NSWorkspace.shared.activateFileViewerSelecting([file]) }
-            }
-            .disabled(file == nil)
-            icon("trash", "settings.history.remove", remove)
+        .task { usage = await actions.usage() }
+        .onReceive(NotificationCenter.default.publisher(for: ImageLibrary.didChange).receive(on: RunLoop.main)) { _ in
+            Task { usage = await actions.usage() }
         }
-        .task(id: entry.id) { thumbnail = file.flatMap(Self.makeThumbnail) }
+        .confirmationDialog(L10n.t("browser.clearConfirm"), isPresented: $confirmClear) {
+            Button(L10n.t("settings.history.clear"), role: .destructive) {
+                Task { await actions.clear() }
+            }
+        }
     }
 
-    private func icon(_ symbol: String, _ key: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol) }
-            .buttonStyle(.borderless)
-            .help(L10n.t(key))
-            .accessibilityLabel(L10n.t(key))
+    private var effective: Int64 {
+        LibraryQuota.effectiveBytes(requestedMegabytes: model.settings.libraryMaxMegabytes,
+                                    diskCapacity: usage.diskCapacity)
     }
 
-    /// Downsampled decode: never loads the full-resolution bitmap.
-    private static func makeThumbnail(_ url: URL) -> NSImage? {
-        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                        kCGImageSourceThumbnailMaxPixelSize: 112]
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return NSImage(cgImage: image, size: .zero)
+    private static func size(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 }
 

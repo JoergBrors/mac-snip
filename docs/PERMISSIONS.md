@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | Screen Recording | required | macOS requires it to read screen content (ScreenCaptureKit) |
 | Notifications | only if enabled | capture notifications |
+| Paste from other apps (macOS 15.4+) | only with clipboard recording | read images other apps copied |
 | Login item | only if enabled | launch at login (`SMAppService`) |
 
 No Accessibility, Full Disk Access, camera, microphone or administrator rights.

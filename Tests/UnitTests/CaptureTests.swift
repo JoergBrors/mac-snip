@@ -35,7 +35,7 @@ final class CaptureCoordinatorTests: XCTestCase {
     private var selector: MockRegionSelector!
     private var clipboard: MockClipboard!
     private var storage: MockStorage!
-    private var history: MockHistory!
+    private var recorder: MockRecorder!
     private var coordinator: CaptureCoordinator!
     private var results: [CaptureResult] = []
     private var errors: [Error] = []
@@ -44,7 +44,7 @@ final class CaptureCoordinatorTests: XCTestCase {
     override func setUp() async throws {
         log = EventLog(); repo = MemorySettingsRepository(); geometry = StubGeometry()
         permissions = StubPermissions(); capturer = MockCapturer(log: log); selector = MockRegionSelector(log: log)
-        clipboard = MockClipboard(); storage = MockStorage(); history = MockHistory()
+        clipboard = MockClipboard(); storage = MockStorage(); recorder = MockRecorder()
         results = []; errors = []; ticks = []
         settings = SettingsModel(repository: repo, bookmarks: StubBookmarks(), launchService: StubLaunch(),
                                  permissions: permissions)
@@ -52,7 +52,7 @@ final class CaptureCoordinatorTests: XCTestCase {
             settings: settings, geometry: geometry, permissions: permissions, capturer: capturer,
             regionSelector: selector, windowSelector: MockWindowSelector(),
             exporter: ScreenshotExporter(clipboard: clipboard, storage: storage, encoder: ImageEncodingService()),
-            bookmarks: StubBookmarks(), history: history,
+            bookmarks: StubBookmarks(), recorder: recorder,
             tickInterval: .milliseconds(20), settleDelay: .zero)
         coordinator.hooks.finished = { [unowned self] in results.append($0) }
         coordinator.hooks.failed = { [unowned self] in errors.append($0) }
@@ -223,13 +223,17 @@ final class CaptureCoordinatorTests: XCTestCase {
         XCTAssertEqual(errors.first as? CaptureError, .noLastCapture)
     }
 
-    func testHistoryOnlyWhenEnabled() async {
+    func testSuccessfulCaptureIsRecordedOnce() async {
+        settings.settings.autoSave = true
         await run()
-        var count = await history.entries.count
-        XCTAssertEqual(count, 0)
-        settings.settings.historyEnabled = true
+        XCTAssertEqual(recorder.records.count, 1)
+        XCTAssertEqual(recorder.records.first?.source, .capture)
+        XCTAssertNotNil(recorder.records.first?.savedURL)
+    }
+
+    func testFailedCaptureIsNotRecorded() async {
+        capturer.error = .protectedContent
         await run()
-        count = await history.entries.count
-        XCTAssertEqual(count, 1)
+        XCTAssertTrue(recorder.records.isEmpty)
     }
 }

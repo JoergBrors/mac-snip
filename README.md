@@ -5,7 +5,9 @@ A lightweight, native macOS screenshot tool for the menu bar. Press **⌃⌥W**,
 - Region, window, screen, all-screens and repeat-last capture (ScreenCaptureKit)
 - Delayed capture (0–60 s) that starts after the selection, so menus and tooltips can be captured
 - Clipboard and file output (PNG, JPEG, TIFF, HEIC) configured independently
-- Optional preview thumbnail and metadata-only history, launch at login
+- Optional image history, also for clipboard images, with on-device descriptions (Vision, Apple Intelligence),
+  a browser and at most 5 % disk use; one `.metadaten.json` per saved image
+- Optional preview thumbnail, launch at login
 - English and German; no network access, telemetry or third-party dependencies
 
 Requirements: macOS 14 or newer. Built for Apple Silicon; a Universal Binary is optional.
@@ -13,7 +15,7 @@ Requirements: macOS 14 or newer. Built for Apple Silicon; a Universal Binary is 
 ## Download
 
 Notarized builds for Apple silicon are on the [Releases page](https://github.com/JoergBrors/mac-snip/releases).
-Installation: [release notes](docs/releases/v1.0.0.md).
+Installation: [release notes](docs/releases/v1.1.0.md).
 
 ## Build, install, launch
 

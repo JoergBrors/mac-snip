@@ -185,7 +185,7 @@ final class LiveCaptureChecks: XCTestCase {
                 regionSelector: selector, windowSelector: MockWindowSelector(),
                 exporter: ScreenshotExporter(clipboard: MockClipboard(), storage: MockStorage(),
                                              encoder: ImageEncodingService()),
-                bookmarks: StubBookmarks(), history: MockHistory())
+                bookmarks: StubBookmarks(), recorder: MockRecorder())
         }
 
         /// `area` in AppKit coordinates.

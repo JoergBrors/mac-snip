@@ -13,6 +13,7 @@
 | [0009](0009-distribution-certificate.md) | Distribute with Developer ID and notarization | accepted as target  |
 | [0010](0010-build-output-location.md) | Keep intermediate app bundles out of Spotlight | accepted  |
 | [0011](0011-separate-debug-identifier.md) | Separate bundle identifier for Debug builds | accepted |
+| [0012](0012-image-library-and-on-device-analysis.md) | Opt-in image library with on-device analysis | accepted |
 
 New decisions get the next number with Context, Decision, Alternatives and Consequences. Superseded records
 are kept and marked.

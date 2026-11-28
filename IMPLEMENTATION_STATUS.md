@@ -1,5 +1,26 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
+## Release 1.1.0
+
+Release notes: [docs/releases/v1.1.0.md](docs/releases/v1.1.0.md). The user reported on 2026-11-28 that their test of
+the new features passed.
+
+## Image library and on-device analysis
+
+- Opt-in history with clipboard recording, 5 % disk cap, Vision and Apple Intelligence descriptions, browser,
+  `metadaten.json` ([ADR 0012](docs/adr/0012-image-library-and-on-device-analysis.md)).
+- `make check`: 102 tests, 7 live checks skipped, 0 failures. Includes real text recognition and one real
+  on-device description with image input (macOS 27.2). Release and Debug builds succeed; minimum system stays 14.0
+  with FoundationModels weakly linked.
+- Browser appearance checked once from a rendered screenshot with sample data.
+- Follow-up: image description from the model, one metadata file per image, sharing, and a fix for the preview
+  and countdown panels being hidden while MacSnip is inactive (present in release 1.0.0).
+- Sharing options (image only by default, description, recognized text, embedded IPTC/XMP, ZIP package) and
+  copying text. `make check`: 111 tests, 7 live checks skipped, 0 failures. The share menu and delivery to receiving
+  apps have not been tried on screen.
+- **Not verified:** use of the feature in the running app, the macOS paste permission prompt, behaviour on macOS 14
+  to 26, performance and memory with many or large images, CI.
+
 ## Release 1.0.0
 
 Published 2026-11-28: <https://github.com/JoergBrors/mac-snip/releases/tag/v1.0.0> (private repository), tag on
@@ -145,5 +166,5 @@ A test found one defect that was fixed: the saved folder path was dropped when s
 - Gaps between displays are transparent (black in JPEG); composed images are 8 bits per channel.
 - Without a delay, capture waits 150 ms for the overlay to disappear.
 - A display change is detected once per countdown tick and again before capture.
-- Temporary files from the preview's "Open" action are not deleted by MacSnip.
+- Temporary copies for open, drag and share are removed only at the next start.
 - CI and releases depend on the `xcode-27` runner image; older Xcode versions are untested.
