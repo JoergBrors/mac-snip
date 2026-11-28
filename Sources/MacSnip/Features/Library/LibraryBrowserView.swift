@@ -30,6 +30,8 @@ struct LibraryBrowserView: View {
                             ByteCountFormatter.string(fromByteCount: model.usedBytes, countStyle: .file)))
                 if let message = model.message { Text(message).foregroundStyle(.secondary) }
                 Spacer()
+                Button(L10n.t("export.action")) { InventoryExporter.run(model.filtered) }
+                    .disabled(model.filtered.isEmpty)
                 Button(L10n.t("settings.history.clear"), role: .destructive) { confirmClear = true }
                     .disabled(model.items.isEmpty)
             }

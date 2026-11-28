@@ -1,8 +1,23 @@
 # Changelog
 
-## 1.4.0 – 2026-11-29
+## 1.5.0 – 2026-11-29
 
-Release notes: [docs/releases/v1.4.0.md](docs/releases/v1.4.0.md).
+Release notes: [docs/releases/v1.5.0.md](docs/releases/v1.5.0.md). Includes everything listed under 1.4.0, which was
+not published.
+
+### Added
+
+- Automatic orientation detection; sideways and upside-down text and labels are read.
+- Barcode and QR code decoding with checksum verification and GS1 identifiers.
+- Hardware inventory (maker, product, model, part and serial numbers, GTIN, MAC, IMEI, specifications), product
+  recognition, history filters and search, JSON and CSV export.
+- Anonymization of device identifiers and codes. Metadata file schema 3.
+
+### Fixed
+
+- Crash when classifying object crops of images loaded from PNG or TIFF data (never published).
+
+## 1.4.0 – not published
 
 ### Added
 

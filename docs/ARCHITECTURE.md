@@ -61,6 +61,10 @@ flowchart LR
   Patterns --> Redactor[Anonymized copy]
 ```
 
+`Core/Analysis/Hardware`: `Orientation` turns the reading copy upright first and maps positions back;
+`BarcodeReader`, `HardwareParser` and `InventoryExport` provide codes, inventory and CSV/JSON
+([ADR 0018](adr/0018-orientation-codes-and-hardware-inventory.md)).
+
 Code: `Core/Analysis/Advanced`. Metadata is read from the original bytes, because history copies are re-encoded.
 See [ADR 0017](adr/0017-advanced-on-device-analysis.md).
 

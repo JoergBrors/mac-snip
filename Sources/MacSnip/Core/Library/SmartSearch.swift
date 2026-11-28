@@ -74,6 +74,9 @@ enum SmartSearch {
             ]
             if let x = a.advanced {
                 let named = x.interpretation.map { ($0.landmarks + $0.logos + $0.locations).map(\.name) } ?? []
+                let hardware = (x.inventory ?? []).map { "\($0.value) \($0.unit ?? "")" } + (x.barcodes ?? []).map(\.payload)
+                    + (x.interpretation?.products ?? []).map(\.name)
+                fields.append((hardware.joined(separator: " "), 4, false))
                 fields += [
                     ((named + x.locations.map(\.place)).joined(separator: " "), 3, false),
                     ((x.objects.map(\.label) + x.scene.map(\.label)).joined(separator: " "), 2, true),

@@ -19,6 +19,7 @@
 | [0015](0015-global-shortcuts-per-action.md) | One global shortcut per function | accepted |
 | [0016](0016-on-demand-actions-and-smart-search.md) | On-demand text extraction, analysis and smart search | accepted |
 | [0017](0017-advanced-on-device-analysis.md) | Advanced on-device image analysis with provenance | accepted |
+| [0018](0018-orientation-codes-and-hardware-inventory.md) | Orientation, codes and hardware inventory | accepted |
 
 New decisions get the next number with Context, Decision, Alternatives and Consequences. Superseded records
 are kept and marked.

@@ -15,6 +15,9 @@
 - Search uses on-device word embeddings; queries are not stored.
 - Releases: signing credentials exist only in the approval-protected environment `release-signing`; a version tag
   publishes and pushes the cask to the Homebrew tap ([release architecture](RELEASE-ARCHITECTURE.md)).
+- Device identifiers (serial numbers, MAC, IMEI) and code contents, including Wi-Fi codes with passwords, are
+  stored unmasked in the history and metadata files while those features are on. Export masks them unless chosen
+  otherwise; shared packages omit them; CSV cells are protected against formula injection. Codes are never opened.
 - Advanced analysis stores only masked excerpts of sensitive findings, but the recognized text next to them is
   complete. With the metadata inspector on, history and metadata files keep file metadata including GPS.
 - No person is identified; face detection stores positions only. Locations are never looked up online.

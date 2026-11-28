@@ -2,7 +2,7 @@ import Foundation
 
 /// All persisted user settings. Never contains screenshot data.
 struct AppSettings: Codable, Equatable, Sendable {
-    static let currentSchemaVersion = 3
+    static let currentSchemaVersion = 4
     static let defaultFilenameTemplate = "MacSnip_{date}_{time}-{millis}"
 
     var schemaVersion = AppSettings.currentSchemaVersion
@@ -135,6 +135,13 @@ enum SettingsMigrator {
         if version < 1 {
             if let legacy = d["delay"] as? Int, d["delaySeconds"] == nil { d["delaySeconds"] = legacy }
             d.removeValue(forKey: "delay")
+        }
+        // Version 4 added features; a stored selection from before gets the new ones switched on.
+        if version < 4, var features = d["analysisFeatures"] as? [String] {
+            for new in ["orientation", "barcodes", "inventory", "product"] where !features.contains(new) {
+                features.append(new)
+            }
+            d["analysisFeatures"] = features
         }
         // The default shortcut changed: Option+Q (up to version 1), Option+W (version 2), now Control+Option+W.
         // Only a stored former default of that version is replaced; shortcuts the user chose are kept.

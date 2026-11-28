@@ -111,7 +111,7 @@ final class AdvancedOnDeviceTests: XCTestCase {
 
     func testRealPrivacyDetectionAndAnonymization() throws {
         let image = try card("Kontakt: max@example.com\nIBAN DE89 3704 0044 0532 0130 00\nÖffentlicher Hinweis")
-        let findings = AdvancedAnalyzer.sensitive(image.image, lines: VisionDetectors.textLines(image.image))
+        let findings = AdvancedAnalyzer.sensitiveForRedaction(image.image)
         try XCTSkipIf(findings.isEmpty && isCI, "text recognition is unavailable on this CI machine")
         XCTAssertTrue(Set(findings.map(\.kind)).isSuperset(of: [.email, .iban]), "\(findings)")
         XCTAssertFalse(findings.contains { $0.kind == .face })

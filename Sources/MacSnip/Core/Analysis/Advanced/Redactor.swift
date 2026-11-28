@@ -8,9 +8,11 @@ enum Redactor {
         guard let box = finding.box else { return nil }
         let rect = CGRect(x: box.x * Double(imageWidth), y: box.y * Double(imageHeight),
                           width: box.width * Double(imageWidth), height: box.height * Double(imageHeight))
-        let factor = finding.kind == .face ? 0.2 : 0.04
-        let margin = max(rect.height * (finding.kind == .face ? factor : 0.2), 3)
-        return rect.insetBy(dx: -max(rect.width * factor, 3), dy: -margin)
+        // Text and codes: a margin of a fifth of the line thickness, whichever way the line runs.
+        let thickness = min(rect.width, rect.height)
+        let dx = finding.kind == .face ? rect.width * 0.2 : thickness * 0.2
+        let dy = finding.kind == .face ? rect.height * 0.2 : thickness * 0.2
+        return rect.insetBy(dx: -max(dx, 3), dy: -max(dy, 3))
             .intersection(CGRect(x: 0, y: 0, width: imageWidth, height: imageHeight)).integral
     }
 

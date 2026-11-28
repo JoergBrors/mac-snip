@@ -2,8 +2,9 @@ import Foundation
 
 /// Content of the JSON file that accompanies one saved image.
 struct SavedImageMetadata: Codable, Equatable, Sendable {
-    /// 2: `analysis.advanced` added (optional); version 1 files remain readable.
-    var schemaVersion = 2
+    /// 2: `analysis.advanced` added; 3: rotation, barcodes, inventory and products. All additions are optional,
+    /// so older files remain readable.
+    var schemaVersion = 3
     var generator = "MacSnip"
     var file: String
     var capturedAt: Date

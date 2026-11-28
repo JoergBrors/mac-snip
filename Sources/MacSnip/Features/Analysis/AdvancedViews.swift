@@ -9,6 +9,28 @@ struct AdvancedSections: View {
         if let a = advanced {
             VStack(alignment: .leading, spacing: 10) {
                 Text(L10n.t("provenance.note")).font(.caption).foregroundStyle(.secondary)
+                if let turns = a.textRotation, turns != 0 {
+                    Text(L10n.t("advanced.rotated", turns * 90)).font(.caption)
+                }
+                if let fields = a.inventory, !fields.isEmpty {
+                    Text(L10n.t("advanced.inventory")).font(.headline)
+                    ForEach(fields, id: \.self) { field in
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(L10n.t(field.kind.titleKey)).foregroundStyle(.secondary)
+                            Text(field.value + (field.unit.map { " " + $0 } ?? "")).textSelection(.enabled)
+                            if field.verifiedChecksum == false {
+                                Text(L10n.t("inventory.badChecksum")).font(.caption).foregroundStyle(.red)
+                            }
+                            Spacer()
+                            badge(field.provenance)
+                        }
+                    }
+                }
+                if let codes = a.barcodes, !codes.isEmpty {
+                    group("advanced.barcodes", .barcode) {
+                        ForEach(codes, id: \.self) { line($0.payload, $0.symbology) }
+                    }
+                }
                 if !a.objects.isEmpty {
                     group("advanced.objects", .observed) {
                         ForEach(a.objects, id: \.self) { line(Self.name($0), Self.details($0)) }
@@ -56,6 +78,9 @@ struct AdvancedSections: View {
     }
 
     @ViewBuilder private func assumptions(_ i: Interpretation) -> some View {
+        if let products = i.products, !products.isEmpty {
+            group("advanced.products", .assumption) { ForEach(products, id: \.self) { line($0.name, $0.reason) } }
+        }
         if !i.landmarks.isEmpty {
             group("advanced.landmarks", .assumption) { ForEach(i.landmarks, id: \.self) { line($0.name, $0.reason) } }
         }
@@ -66,6 +91,15 @@ struct AdvancedSections: View {
                  ("advanced.descriptionDE", i.descriptionDE ?? ""), ("advanced.descriptionEN", i.descriptionEN ?? "")]
             .filter { !$0.1.isEmpty }, id: \.0) { key, text in
             group(key, .assumption) { Text(text).textSelection(.enabled) }
+        }
+    }
+
+    private static func color(_ provenance: Provenance) -> Color {
+        switch provenance {
+        case .observed: .green
+        case .barcode: .blue
+        case .metadata: .purple
+        case .assumption: .orange
         }
     }
 
@@ -83,8 +117,7 @@ struct AdvancedSections: View {
     private func badge(_ provenance: Provenance) -> some View {
         Text(L10n.t(provenance.titleKey)).font(.caption2.bold())
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .background((provenance == .assumption ? Color.orange : provenance == .metadata ? Color.purple : Color.green)
-                .opacity(0.2), in: Capsule())
+            .background(Self.color(provenance).opacity(0.2), in: Capsule())
     }
 
     private func group(_ key: String, _ provenance: Provenance,
@@ -115,9 +148,39 @@ struct BoxOverlay: View {
                 context.stroke(Path(rect), with: .color(color), lineWidth: 2)
             }
             for object in advanced?.objects ?? [] { frame(object.box, .green) }
+            for code in advanced?.barcodes ?? [] { frame(code.box, .blue) }
             for finding in advanced?.sensitive ?? [] { if let box = finding.box { frame(box, .red) } }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// Asks what to include and writes the inventory as JSON or CSV.
+@MainActor
+enum InventoryExporter {
+    static func run(_ items: [ArchivedImage]) {
+        let alert = NSAlert()
+        alert.messageText = L10n.t("export.title", items.count)
+        alert.informativeText = L10n.t("export.text")
+        alert.addButton(withTitle: L10n.t("export.masked"))
+        alert.addButton(withTitle: L10n.t("export.full"))
+        alert.addButton(withTitle: L10n.t("common.cancel"))
+        NSApp.activate()
+        let choice = alert.runModal()
+        guard choice != .alertThirdButtonReturn else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.commaSeparatedText, .json]
+        panel.nameFieldStringValue = "MacSnip-inventory.csv"
+        panel.allowsOtherFileTypes = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let records = InventoryExport.records(items, includeIdentifiers: choice == .alertSecondButtonReturn)
+        do {
+            let data = url.pathExtension.lowercased() == "json"
+                ? try InventoryExport.json(records) : InventoryExport.csv(records)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            NSAlert(error: error).runModal()
+        }
     }
 }
 
@@ -130,7 +193,7 @@ struct Anonymizer {
     func run(_ image: CGImage) async {
         let box = ImageBox(image: image)
         let findings = await Task.detached(priority: .userInitiated) {
-            AdvancedAnalyzer.sensitive(box.image, lines: VisionDetectors.textLines(box.image))
+            AdvancedAnalyzer.sensitiveForRedaction(box.image)
         }.value
         let alert = NSAlert()
         alert.messageText = L10n.t("anonymize.title")

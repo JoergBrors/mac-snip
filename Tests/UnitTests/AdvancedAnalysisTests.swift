@@ -81,6 +81,16 @@ final class MetadataAndRedactionTests: XCTestCase {
         XCTAssertGreaterThan(result.colorAt(x: 150, y: 20)!.redComponent, 0.99)
     }
 
+    func testPaddingFollowsLineThickness() throws {
+        for (box, horizontal) in [(RelativeRect(x: 0.1, y: 0.4, width: 0.8, height: 0.05), true),
+                                  (RelativeRect(x: 0.4, y: 0.1, width: 0.05, height: 0.8), false)] {
+            let rect = try XCTUnwrap(Redactor.padded(SensitiveFinding(kind: .serialNumber, masked: "", box: box),
+                                                     imageWidth: 1000, imageHeight: 1000))
+            XCTAssertEqual(horizontal ? rect.width : rect.height, 820, accuracy: 2)
+            XCTAssertEqual(horizontal ? rect.height : rect.width, 70, accuracy: 2)
+        }
+    }
+
     func testVisionCoordinatesAreFlipped() {
         let box = RelativeRect(vision: CGRect(x: 0.1, y: 0.7, width: 0.2, height: 0.2))
         XCTAssertEqual(box.y, 0.1, accuracy: 0.0001)

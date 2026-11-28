@@ -214,8 +214,12 @@ final class AppCoordinator {
         let generation = analysisModel.begin(image, content: .recognizing)
         showAnalysisWindow(activate: false) // the user keeps working and pastes with Command+V
         let box = ImageBox(image: image)
+        let turn = settings.settings.enabledFeatures.contains(.orientation)
         Task { [weak self] in
-            let text = await Task.detached(priority: .userInitiated) { VisionExtractor.recognizeText(box.image) }.value
+            let text = await Task.detached(priority: .userInitiated) {
+                let upright = turn ? Orientation.rotated(box.image, turns: Orientation.detect(box.image)) : nil
+                return VisionExtractor.recognizeText(upright ?? box.image)
+            }.value
             guard let self else { return }
             if !text.isEmpty { // an empty result leaves the clipboard untouched
                 do { try clipboard.copyText(text) } catch { presentError(error) }

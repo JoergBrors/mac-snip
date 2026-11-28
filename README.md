@@ -45,7 +45,10 @@ Turn on the image history (*Settings → History*) and MacSnip turns screenshots
 - **On request** (without the history): extract text, analyze a new capture, the clipboard image or an image file.
 - **Looks closer:** objects and their positions, scenes, file metadata, faces and sensitive details with an
   anonymized copy; on macOS 27 also guesses about landmarks, logos, places and context.
-- **Says how it knows:** every statement is marked *observed*, *from metadata* or *AI assumption*.
+- **Reads labels:** turns sideways pictures, decodes barcodes and QR codes and builds a hardware inventory (serial,
+  model and part numbers, MAC, GTIN, specifications) with CSV and JSON export.
+- **Says how it knows:** every statement is marked *observed*, *decoded from code*, *from metadata* or
+  *AI assumption*.
 - **Passes it on:** one `.metadaten.json` per saved image; share with description or text, with embedded metadata
   or as a ZIP package.
 
@@ -72,7 +75,7 @@ brew install --cask joergbrors/tap/macsnip
 ```
 
 Notarized builds for Apple silicon are on the [Releases page](https://github.com/JoergBrors/mac-snip/releases).
-Installation: [release notes](docs/releases/v1.4.0.md).
+Installation: [release notes](docs/releases/v1.5.0.md).
 
 ## Build, install, launch
 

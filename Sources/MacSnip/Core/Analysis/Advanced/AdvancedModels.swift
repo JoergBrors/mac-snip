@@ -7,6 +7,8 @@ enum Provenance: String, Codable, CaseIterable, Sendable {
     case observed
     /// Read from the file's metadata (EXIF, GPS, IPTC, XMP); it can be wrong or forged.
     case metadata
+    /// Decoded from a barcode or QR code.
+    case barcode
     /// Interpretation of a language model: unverified.
     case assumption
     var titleKey: String { "provenance.\(rawValue)" }
@@ -14,13 +16,15 @@ enum Provenance: String, Codable, CaseIterable, Sendable {
 
 /// Analysis features that can be switched individually.
 enum AnalysisFeature: String, Codable, CaseIterable, Sendable {
-    case objects, scene, landmarks, logos, location, context, bilingual, metadata, privacy
+    case orientation, barcodes, inventory, product, objects, scene, landmarks, logos, location, context, bilingual,
+         metadata, privacy
 
     var titleKey: String { "feature.\(rawValue)" }
     /// Needs a language model that can see the image.
-    var needsModel: Bool { [.landmarks, .logos, .location, .context, .bilingual].contains(self) }
+    var needsModel: Bool { [.product, .landmarks, .logos, .location, .context, .bilingual].contains(self) }
     /// Location guesses and a second language are opt-in.
-    static let defaults: Set<AnalysisFeature> = [.objects, .scene, .landmarks, .logos, .context, .metadata, .privacy]
+    static let defaults: Set<AnalysisFeature> = [.orientation, .barcodes, .inventory, .product, .objects, .scene,
+                                                 .landmarks, .logos, .context, .metadata, .privacy]
 }
 
 /// Rectangle relative to the image (0...1), origin at the top left.
@@ -60,7 +64,7 @@ struct SceneLabel: Codable, Equatable, Hashable, Sendable {
 }
 
 enum SensitiveKind: String, Codable, CaseIterable, Sendable {
-    case face, licensePlate, email, phone, iban, creditCard, secret
+    case face, licensePlate, email, phone, iban, creditCard, secret, serialNumber, macAddress, imei, code
     var titleKey: String { "sensitive.\(rawValue)" }
 }
 
@@ -92,9 +96,11 @@ struct Interpretation: Codable, Equatable, Sendable {
     var symbolism: String = ""
     var descriptionDE: String?
     var descriptionEN: String?
+    /// Products the model believes to see. Optional, so that version 2 files still decode.
+    var products: [Assumption]?
 
     var isEmpty: Bool {
-        landmarks.isEmpty && logos.isEmpty && locations.isEmpty && context.isEmpty && symbolism.isEmpty
+        (products ?? []).isEmpty && landmarks.isEmpty && logos.isEmpty && locations.isEmpty && context.isEmpty && symbolism.isEmpty
             && (descriptionDE ?? "").isEmpty && (descriptionEN ?? "").isEmpty
     }
 }
@@ -127,9 +133,16 @@ struct AdvancedAnalysis: Codable, Equatable, Sendable {
     var fileMetadata: FileMetadata?
     /// Requested features that could not run (no capable model on this Mac or it declined).
     var unavailable: [AnalysisFeature] = []
+    // Schema 3, all optional:
+    /// Clockwise quarter turns that were needed to read the text upright.
+    var textRotation: Int?
+    var barcodes: [DecodedBarcode]?
+    var inventory: [InventoryField]?
 
     var searchTerms: [String] {
         var terms = objects.map(\.label) + scene.map(\.label) + locations.map(\.place)
+        terms += (inventory ?? []).map { $0.value + ($0.unit.map { " " + $0 } ?? "") }
+        terms += (barcodes ?? []).map(\.payload) + (interpretation?.products ?? []).map(\.name)
         if let i = interpretation {
             terms += (i.landmarks + i.logos + i.locations).map(\.name)
             terms += [i.context, i.symbolism, i.descriptionDE ?? "", i.descriptionEN ?? ""]
@@ -140,12 +153,14 @@ struct AdvancedAnalysis: Codable, Equatable, Sendable {
 
 /// Characteristics the history browser can filter by.
 enum AnalysisTrait: String, CaseIterable, Sendable {
-    case faces, sensitive, location, landmark, logo, objects
+    case barcode, hardware, faces, sensitive, location, landmark, logo, objects
     var titleKey: String { "trait.\(rawValue)" }
 
     func applies(to a: AdvancedAnalysis?) -> Bool {
         guard let a else { return false }
         switch self {
+        case .barcode: return !(a.barcodes ?? []).isEmpty
+        case .hardware: return (a.inventory ?? []).contains { $0.kind != .manufacturer && $0.kind != .specification }
         case .faces: return a.objects.contains { $0.kind == .face } || a.sensitive.contains { $0.kind == .face }
         case .sensitive: return !a.sensitive.isEmpty
         case .location: return !a.locations.isEmpty

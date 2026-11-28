@@ -63,7 +63,12 @@ assumption* is unverified. Frames on the preview show positions (green objects, 
 Landmarks, logos, places, context and the two-language description need macOS 27 with Apple Intelligence. Nobody is
 identified. *Possible location* is off at first; it never looks anything up online.
 
-**Anonymize:** *Save Anonymized Copy…* covers found faces and sensitive text in black and offers to save or copy the
+**Labels and hardware:** photograph or capture a type label in any orientation and use ⌃⌥I or *Analyze Image
+File…*. MacSnip lists codes and the inventory; blue *Decoded from code* is more reliable than recognized text.
+Compare important serial numbers with the device. *Export Inventory…* (analysis window, or history for all filtered
+images) writes CSV or JSON and asks whether identifiers are masked.
+
+**Anonymize:** *Save Anonymized Copy…* covers found faces, sensitive text, device identifiers and codes in black and offers to save or copy the
 result. Detection misses things: check the picture before sharing it. The original is not changed.
 
 ### Saving
@@ -144,7 +149,13 @@ Bereiche).
 Wahrzeichen, Logos, Orte, Zusammenhang und die zweisprachige Beschreibung benötigen macOS 27 mit Apple Intelligence.
 Personen werden nicht identifiziert. *Möglicher Ort* ist anfangs aus und fragt nie online nach.
 
-**Anonymisieren:** *Anonymisierte Kopie speichern…* deckt gefundene Gesichter und sensible Texte schwarz ab und
+**Etiketten und Hardware:** ein Typenschild in beliebiger Ausrichtung aufnehmen und ⌃⌥I oder *Bilddatei
+analysieren…* verwenden. MacSnip listet Codes und Inventar; blau *Aus Code gelesen* ist verlässlicher als erkannter
+Text. Wichtige Seriennummern mit dem Gerät vergleichen. *Inventar exportieren…* (Analysefenster oder Bildarchiv für
+alle gefilterten Bilder) schreibt CSV oder JSON und fragt, ob Kennungen maskiert werden.
+
+**Anonymisieren:** *Anonymisierte Kopie speichern…* deckt gefundene Gesichter, sensible Texte, Gerätekennungen und
+Codes schwarz ab und
 bietet Sichern oder Kopieren an. Die Erkennung übersieht Dinge: Bild vor der Weitergabe prüfen. Das Original bleibt
 unverändert.
 

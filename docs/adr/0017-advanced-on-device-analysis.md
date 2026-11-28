@@ -1,7 +1,8 @@
 # ADR 0017: Advanced on-device image analysis with provenance
 
 Status: accepted (2026-11-29); extends [ADR 0012](0012-image-library-and-on-device-analysis.md) and
-[ADR 0016](0016-on-demand-actions-and-smart-search.md)
+[ADR 0016](0016-on-demand-actions-and-smart-search.md); extended by
+[ADR 0018](0018-orientation-codes-and-hardware-inventory.md) (metadata schema 3, provenance *barcode*)
 
 ## Context
 

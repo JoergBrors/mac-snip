@@ -84,6 +84,12 @@ struct AnalysisView: View {
         .frame(minWidth: 440, minHeight: 360)
     }
 
+    /// The shown result in the form the export understands.
+    private static func record(_ a: ImageAnalysis) -> ArchivedImage {
+        ArchivedImage(id: UUID(), date: a.analyzedAt, source: .capture, mode: nil, width: 0, height: 0,
+                      imageFile: "", thumbnailFile: "", byteSize: 0, contentHash: "", savedPath: nil, analysis: a)
+    }
+
     @ViewBuilder private func result(_ a: ImageAnalysis) -> some View {
         HStack {
             Button(L10n.t("share.copyDescription")) { copy(SharePackager.descriptionText(a)) }
@@ -114,6 +120,7 @@ struct AnalysisView: View {
         HStack {
             Toggle(L10n.t("advanced.showBoxes"), isOn: $showBoxes)
             Spacer()
+            Button(L10n.t("export.action")) { InventoryExporter.run([Self.record(a)]) }
             Button(L10n.t("anonymize.action")) { if let image = model.source { anonymize(image) } }
         }
         AdvancedSections(advanced: a.advanced)

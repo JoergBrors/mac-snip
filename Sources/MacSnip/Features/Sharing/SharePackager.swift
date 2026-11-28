@@ -22,7 +22,7 @@ enum SharePackager {
         // Model guesses are marked as such wherever the text goes. Locations, sensitive findings and file
         // metadata are never part of it.
         if let i = a.advanced?.interpretation {
-            let guesses = (i.landmarks + i.logos).map(\.name)
+            let guesses = (i.landmarks + i.logos + (i.products ?? [])).map(\.name)
             if !guesses.isEmpty {
                 blocks.append(L10n.t("provenance.assumption", in: a.language) + ": " + guesses.joined(separator: ", "))
             }
@@ -36,6 +36,9 @@ enum SharePackager {
         result.advanced?.fileMetadata = nil
         result.advanced?.locations = []
         result.advanced?.interpretation?.locations = []
+        // Device identifiers and code contents stay on the Mac; inventory export is the way to pass them on.
+        result.advanced?.inventory?.removeAll { $0.kind.isIdentifier }
+        result.advanced?.barcodes?.removeAll { $0.content != .gtin }
         return result
     }
 

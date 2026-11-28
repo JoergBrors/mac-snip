@@ -1,6 +1,16 @@
 # Implementation status (2026-11-28)
 
-Latest published release: **1.3.0**. Version **1.4.0** is prepared locally: not pushed, not tagged, not published.
+Latest published release: **1.3.0**. Version **1.5.0** is prepared locally (including the unpublished 1.4.0): not pushed, not tagged, not published.
+
+## 1.5.0: orientation, codes, hardware inventory
+
+- Implemented per [ADR 0018](docs/adr/0018-orientation-codes-and-hardware-inventory.md).
+- `make check`: 183 tests, with 7 tests skipped and 0 failures. Synthetic labels with CoreImage-generated QR and Code128 codes were read by real Vision at
+  0, 90, 180 and 270 degrees; the anonymized rotated label revealed no serial number, MAC or code.
+- Found by testing and fixed: a MAC address produced a false "1 A" specification; redaction margins grew with the
+  line length for vertical text.
+- **Not verified:** photographs of real labels, EAN/UPC symbols decoded from an image (parser and checksum tested
+  only), product recognition quality, export dialogs and new views in the running app, macOS 14 to 26, CI.
 
 ## 1.4.0: advanced on-device analysis
 

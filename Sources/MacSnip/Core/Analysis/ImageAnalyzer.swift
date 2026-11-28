@@ -129,11 +129,19 @@ struct OnDeviceImageAnalyzer: ImageAnalyzing {
 
     func analyze(_ image: ImageBox, request: AnalysisRequest) async -> ImageAnalysis {
         let language = request.language
-        let content = await Task.detached(priority: .utility) { VisionExtractor.extract(image.image) }.value
-        let model = await describer.describe(image, content: content, language: language)
+        // Turn sideways or upside-down pictures upright first, so that text and codes are read properly.
+        let turn = request.features.contains(.orientation)
+        let (upright, rotation) = await Task.detached(priority: .utility) { () -> (ImageBox, Int) in
+            let turns = turn ? Orientation.detect(image.image) : 0
+            guard turns != 0, let rotated = Orientation.rotated(image.image, turns: turns) else { return (image, 0) }
+            return (ImageBox(image: rotated, metadata: image.metadata), turns)
+        }.value
+        let content = await Task.detached(priority: .utility) { VisionExtractor.extract(upright.image) }.value
+        let model = await describer.describe(upright, content: content, language: language)
         var result = Self.combine(content: content, model: model, language: language)
         // One model request after the other: the system model serves them sequentially anyway.
-        result.advanced = await advanced.analyze(image, features: request.features, language: language)
+        result.advanced = await advanced.analyze(upright, features: request.features, language: language,
+                                                 rotation: rotation)
         return result
     }
 
