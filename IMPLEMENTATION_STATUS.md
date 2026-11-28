@@ -5,6 +5,8 @@ Latest published release: **1.3.0**. Version **1.4.0** is prepared locally: not 
 ## 1.4.0: advanced on-device analysis
 
 - Implemented per [ADR 0017](docs/adr/0017-advanced-on-device-analysis.md).
+- Local `make release` of commit `3c60cae`: arm64 app and DMG accepted by Apple's notary service, verdict
+  RELEASABLE. Preparation only; the published files will be built by the release pipeline.
 - `make check`: 167 tests, 7 live checks skipped, 0 failures. Real runs on this Mac (synthetic pictures): e-mail and
   IBAN found and unreadable after anonymization; the model returned no landmarks, logos or places for a shopping list
   and descriptions in both languages, but also an unnecessary symbolism sentence.
