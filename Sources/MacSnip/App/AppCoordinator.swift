@@ -99,6 +99,7 @@ final class AppCoordinator {
         let actions = MenuActions(
             capture: { [weak self] mode in self?.startCapture(mode) },
             perform: { [weak self] action in self?.perform(action) },
+            analyzeFile: { [weak self] in self?.analyzeFile() },
             setDelay: { [weak self] in self?.settings.settings.delaySeconds = $0 },
             customDelay: { [weak self] in self?.promptCustomDelay() },
             toggleClipboard: { [weak self] in self?.settings.settings.copyToClipboard.toggle() },
@@ -122,7 +123,7 @@ final class AppCoordinator {
             countdown: { [weak self] remaining in self?.countdownChanged(remaining) },
             highlight: { [weak self] rect in self?.highlightChanged(rect) },
             finished: { [weak self] result in self?.captureFinished(result) },
-            analyze: { [weak self] shot in self?.showAnalysis(of: shot.image) },
+            analyze: { [weak self] shot in self?.showAnalysis(of: ImageBox(image: shot.image)) },
             extractText: { [weak self] shot in self?.extractText(from: shot.image) },
             failed: { [weak self] error in self?.presentError(error) },
             permissionNeeded: { [weak self] in
@@ -182,10 +183,25 @@ final class AppCoordinator {
         showAnalysis(of: image)
     }
 
-    private func showAnalysis(of image: CGImage) {
-        let generation = analysisModel.begin(image)
+    /// Analyzes an image file the user picks, including its metadata.
+    private func analyzeFile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        NSApp.activate()
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              size <= ClipboardMonitor.maximumBytes, let data = try? Data(contentsOf: url),
+              let box = ImageBox.decode(data) else {
+            presentMessage(title: L10n.t("analysis.title"), text: L10n.t("analysis.unreadableFile"))
+            return
+        }
+        showAnalysis(of: box)
+    }
+
+    private func showAnalysis(of box: ImageBox) {
+        let generation = analysisModel.begin(box.image)
         showAnalysisWindow()
-        let box = ImageBox(image: image)
         Task { [weak self] in
             guard let self else { return }
             let analysis = await librarian.analysis(for: box)
@@ -216,9 +232,12 @@ final class AppCoordinator {
             let view = AnalysisView(
                 model: analysisModel,
                 copy: { [weak self] text in try? self?.clipboard.copyText(text) },
+                anonymize: { [weak self] image in
+                    guard let self else { return }
+                    Task { await Anonymizer(encoder: self.encoder, clipboard: self.clipboard).run(image) }
+                },
                 share: { [weak self] action, analysis in
-                    guard let self, let image = analysisModel.image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
-                    else { return }
+                    guard let self, let image = analysisModel.source else { return }
                     let window = analysisWindow
                     Task {
                         await sharing.perform(action, image: ImageBox(image: image), file: nil, analysis: analysis) {

@@ -1,6 +1,6 @@
 # ADR 0012: Opt-in image library with on-device analysis
 
-Status: accepted (2026-11-28), extended by [ADR 0016](0016-on-demand-actions-and-smart-search.md); replaces the history part of [ADR 0005](0005-settings-storage-history.md)
+Status: accepted (2026-11-28), extended by [ADR 0016](0016-on-demand-actions-and-smart-search.md) and [ADR 0017](0017-advanced-on-device-analysis.md); replaces the history part of [ADR 0005](0005-settings-storage-history.md)
 
 ## Context
 

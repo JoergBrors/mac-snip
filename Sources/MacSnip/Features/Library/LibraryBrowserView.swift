@@ -64,6 +64,10 @@ struct LibraryBrowserView: View {
                     Text(L10n.t($0.titleKey)).tag(ContentCategory?.some($0))
                 }
             }.fixedSize()
+            Picker(L10n.t("browser.trait"), selection: $model.trait) {
+                Text(L10n.t("browser.all")).tag(AnalysisTrait?.none)
+                ForEach(AnalysisTrait.allCases, id: \.self) { Text(L10n.t($0.titleKey)).tag(AnalysisTrait?.some($0)) }
+            }.fixedSize()
         }
         .padding(10)
     }
@@ -134,6 +138,7 @@ struct LibraryBrowserView: View {
                             .disabled(model.busy.contains(item.id))
                         if model.busy.contains(item.id) { ProgressView().controlSize(.small) }
                         Spacer()
+                        action("eye.slash", "anonymize.action") { model.anonymize(item) }
                         action("trash", "settings.history.remove") { model.remove(item) }
                     }
                     metadata(item)
@@ -173,6 +178,7 @@ struct LibraryBrowserView: View {
                 }
             }
             row("browser.engine", L10n.t(a.engine.titleKey))
+            AdvancedSections(advanced: a.advanced)
         } else {
             Text(L10n.t("browser.notAnalyzed")).foregroundStyle(.secondary)
         }

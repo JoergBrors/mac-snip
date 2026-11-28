@@ -70,7 +70,7 @@ final class ClipboardMonitor {
         guard change != lastChange else { return }
         lastChange = change
         guard !isOwnChange(change), access != .denied, let image = readImage() else { return }
-        onImage(ImageBox(image: image))
+        onImage(image)
     }
 
     static func shouldRecord(types: [String]) -> Bool {
@@ -82,19 +82,34 @@ final class ClipboardMonitor {
             || set.contains(NSPasteboard.PasteboardType.tiff.rawValue)
     }
 
-    private func readImage() -> CGImage? {
+    private func readImage() -> ImageBox? {
         guard Self.shouldRecord(types: (pasteboard.types ?? []).map(\.rawValue)) else { return nil }
         return Self.image(from: pasteboard)
     }
 
-    /// The image on the pasteboard, for an action the user asked for. Concealed items are never read.
-    static func image(from pasteboard: NSPasteboard) -> CGImage? {
+    /// The image on the pasteboard with its metadata. Concealed items are never read.
+    static func image(from pasteboard: NSPasteboard) -> ImageBox? {
         let types = Set((pasteboard.types ?? []).map(\.rawValue))
         guard types.isDisjoint(with: excludedTypes),
               let data = pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff),
-              data.count <= Self.maximumBytes,
-              let source = CGImageSourceCreateWithData(data as CFData, nil)
-        else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+              data.count <= maximumBytes else { return nil }
+        return ImageBox.decode(data)
+    }
+}
+
+extension ImageBox {
+    /// Decodes image data, keeping its metadata. The orientation stored in the file is applied.
+    static func decode(_ data: Data) -> ImageBox? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let raw = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        var image = raw
+        if let orientation = properties?[kCGImagePropertyOrientation] as? Int, orientation != 1 {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: max(raw.width, raw.height)]
+            image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) ?? raw
+        }
+        return ImageBox(image: image, metadata: MetadataInspector.inspect(data))
     }
 }

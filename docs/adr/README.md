@@ -13,11 +13,12 @@
 | [0009](0009-distribution-certificate.md) | Distribute with Developer ID and notarization | accepted |
 | [0010](0010-build-output-location.md) | Keep intermediate app bundles out of Spotlight | accepted |
 | [0011](0011-separate-debug-identifier.md) | Separate bundle identifier for Debug builds | accepted |
-| [0012](0012-image-library-and-on-device-analysis.md) | Opt-in image library with on-device analysis | accepted, extended by 0016 |
+| [0012](0012-image-library-and-on-device-analysis.md) | Opt-in image library with on-device analysis | accepted, extended by 0016 and 0017 |
 | [0013](0013-release-pipeline-and-homebrew.md) | One release pipeline and Homebrew tap | accepted, amended by 0014 |
 | [0014](0014-tag-triggers-full-release.md) | A version tag triggers the complete release | accepted |
 | [0015](0015-global-shortcuts-per-action.md) | One global shortcut per function | accepted |
 | [0016](0016-on-demand-actions-and-smart-search.md) | On-demand text extraction, analysis and smart search | accepted |
+| [0017](0017-advanced-on-device-analysis.md) | Advanced on-device image analysis with provenance | accepted |
 
 New decisions get the next number with Context, Decision, Alternatives and Consequences. Superseded records
 are kept and marked.

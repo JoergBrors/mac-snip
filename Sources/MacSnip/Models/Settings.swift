@@ -49,9 +49,13 @@ struct AppSettings: Codable, Equatable, Sendable {
     var libraryEnabled = false
     var clipboardHistoryEnabled = false
     var analyzeContent = true
+    /// Switched-on advanced analysis features (`AnalysisFeature` raw values).
+    var analysisFeatures = AnalysisFeature.allCases.filter(AnalysisFeature.defaults.contains).map(\.rawValue)
     var libraryMaxItems = 200
     var libraryMaxMegabytes = 1000
     var historyRetentionDays = 30
+
+    var enabledFeatures: Set<AnalysisFeature> { Set(analysisFeatures.compactMap(AnalysisFeature.init)) }
 
     /// Returns a copy with every value clamped into its valid range.
     func validated() -> AppSettings {

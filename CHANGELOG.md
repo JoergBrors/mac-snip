@@ -1,12 +1,17 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 – 2026-11-29
+
+Release notes: [docs/releases/v1.4.0.md](docs/releases/v1.4.0.md).
 
 ### Added
 
 - Eleven global shortcuts, each changeable or disabled under *Settings → Shortcuts*.
 - Text extraction from the screen, capture with immediate analysis, analysis of the clipboard image.
 - Ranked smart search in the image history with similar words and today/yesterday.
+- Advanced on-device analysis with provenance: objects, scenes, file metadata, privacy findings, and on macOS 27
+  guesses about landmarks, logos, places and context in German and English; per-feature switches.
+- Anonymized copies, analysis of image files, history filters by feature. Metadata file schema 2.
 
 ### Changed
 

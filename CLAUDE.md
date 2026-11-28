@@ -16,6 +16,9 @@ dmg | notarize | verify-release | release`. `make publish` only with the user's 
 - Global functions are `HotkeyAction` cases run by `AppCoordinator.perform` (ADR 0015). Check new default shortcuts
   against system hotkeys before choosing them.
 - *Extract text* must never save, record or copy the image (ADR 0016).
+- Analysis results carry a provenance (observed, metadata, assumption). Never invent confidence values, never
+  present guesses as facts, never identify people, never geocode online. Disabled features are not run (ADR 0017).
+- Anonymization only on copies with opaque covering.
 - Geometry stays pure (`Core/Geometry`) and unit tested. Quartz global coordinates are the internal convention.
 - With a delay, pixels are captured *after* the countdown. Never capture early and defer saving.
 - MacSnip's own windows must be closed before capture and excluded by the content filter.

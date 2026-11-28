@@ -45,6 +45,25 @@ Recording returns immediately; analyses run one after another, with at most eigh
 stored without analysis and can be analyzed in the browser). See
 [ADR 0012](adr/0012-image-library-and-on-device-analysis.md).
 
+## Advanced analysis
+
+```mermaid
+flowchart LR
+  Source[Capture, clipboard, image file] -->|ImageBox + file metadata| Service[LibraryService]
+  Service --> Basic[OnDeviceImageAnalyzer]
+  Basic --> Advanced[AdvancedAnalyzer: enabled features only]
+  Advanced --> Vision[VisionDetectors: observed]
+  Advanced --> Patterns[SensitiveDetector: observed, possible]
+  Advanced --> Meta[MetadataInspector: metadata]
+  Advanced --> Model[ModelInterpreter: assumption, macOS 27]
+  Advanced --> Result[AdvancedAnalysis in ImageAnalysis]
+  Result --> Views[Analysis window, history, search, filters, JSON]
+  Patterns --> Redactor[Anonymized copy]
+```
+
+Code: `Core/Analysis/Advanced`. Metadata is read from the original bytes, because history copies are re-encoded.
+See [ADR 0017](adr/0017-advanced-on-device-analysis.md).
+
 ## Delayed capture
 
 ```mermaid

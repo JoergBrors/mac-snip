@@ -2,8 +2,13 @@ import CoreGraphics
 import Foundation
 import Vision
 
+struct AnalysisRequest: Sendable {
+    var language: String
+    var features: Set<AnalysisFeature> = []
+}
+
 protocol ImageAnalyzing: Sendable {
-    func analyze(_ image: ImageBox, language: String) async -> ImageAnalysis
+    func analyze(_ image: ImageBox, request: AnalysisRequest) async -> ImageAnalysis
 }
 
 /// What text recognition and classification found.
@@ -115,12 +120,21 @@ protocol ImageDescribing: Sendable {
 struct OnDeviceImageAnalyzer: ImageAnalyzing {
     let describer: ImageDescribing
 
-    init(describer: ImageDescribing = AppleIntelligenceDescriber()) { self.describer = describer }
+    let advanced: AdvancedAnalyzer
 
-    func analyze(_ image: ImageBox, language: String) async -> ImageAnalysis {
+    init(describer: ImageDescribing = AppleIntelligenceDescriber(), advanced: AdvancedAnalyzer = AdvancedAnalyzer()) {
+        self.describer = describer
+        self.advanced = advanced
+    }
+
+    func analyze(_ image: ImageBox, request: AnalysisRequest) async -> ImageAnalysis {
+        let language = request.language
         let content = await Task.detached(priority: .utility) { VisionExtractor.extract(image.image) }.value
         let model = await describer.describe(image, content: content, language: language)
-        return Self.combine(content: content, model: model, language: language)
+        var result = Self.combine(content: content, model: model, language: language)
+        // One model request after the other: the system model serves them sequentially anyway.
+        result.advanced = await advanced.analyze(image, features: request.features, language: language)
+        return result
     }
 
     static func combine(content: ExtractedContent, model: ModelDescription?, language: String,

@@ -53,6 +53,19 @@ closes an open menu.
 - **⌃⌥F:** search the history, for example `invoice yesterday`. All words must match; similar words are found in
   titles and keywords.
 
+### Advanced analysis
+
+*Settings → Analysis* switches each feature. Results appear in the analysis window (⌃⌥I, ⌃⌥V, menu *Analyze Image
+File…*) and in the image history, where *Feature* filters by faces, sensitive data, locations, landmarks, logos or
+objects. Green *Observed* is measured in the picture, purple *From metadata* comes from the file, orange *AI
+assumption* is unverified. Frames on the preview show positions (green objects, red sensitive areas).
+
+Landmarks, logos, places, context and the two-language description need macOS 27 with Apple Intelligence. Nobody is
+identified. *Possible location* is off at first; it never looks anything up online.
+
+**Anonymize:** *Save Anonymized Copy…* covers found faces and sensitive text in black and offers to save or copy the
+result. Detection misses things: check the picture before sharing it. The original is not changed.
+
 ### Saving
 
 Enable *Save to File* and pick a folder (default `~/Pictures/MacSnip`); OneDrive and iCloud Drive work like any
@@ -119,6 +132,21 @@ ab; ein Klick auf das Fenster schließt ein geöffnetes Menü.
 - **⌃⌥V:** dasselbe für ein anderswo kopiertes Bild.
 - **⌃⌥F:** den Verlauf durchsuchen, zum Beispiel `Rechnung gestern`. Alle Wörter müssen passen; ähnliche Wörter
   werden in Titeln und Schlagwörtern gefunden.
+
+### Erweiterte Analyse
+
+Unter *Einstellungen → Analyse* lässt sich jede Funktion schalten. Ergebnisse erscheinen im Analysefenster (⌃⌥I,
+⌃⌥V, Menü *Bilddatei analysieren…*) und im Bildarchiv, wo *Merkmal* nach Gesichtern, sensiblen Daten, Orten,
+Wahrzeichen, Logos oder Objekten filtert. Grün *Beobachtet* ist im Bild gemessen, violett *Aus Metadaten* stammt aus
+der Datei, orange *KI-Vermutung* ist ungeprüft. Rahmen in der Vorschau zeigen Positionen (grün Objekte, rot sensible
+Bereiche).
+
+Wahrzeichen, Logos, Orte, Zusammenhang und die zweisprachige Beschreibung benötigen macOS 27 mit Apple Intelligence.
+Personen werden nicht identifiziert. *Möglicher Ort* ist anfangs aus und fragt nie online nach.
+
+**Anonymisieren:** *Anonymisierte Kopie speichern…* deckt gefundene Gesichter und sensible Texte schwarz ab und
+bietet Sichern oder Kopieren an. Die Erkennung übersieht Dinge: Bild vor der Weitergabe prüfen. Das Original bleibt
+unverändert.
 
 ### Speichern
 

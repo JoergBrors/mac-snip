@@ -124,6 +124,20 @@ final class InterfaceScreenshotTests: XCTestCase {
             .frame(width: 520, height: 620)), "analysis-de")
     }
 
+    func testScreenshotAdvancedResults() async throws {
+        L10n.setLanguage(.de)
+        let advanced = AdvancedAnalysis(
+            features: AnalysisFeature.allCases,
+            objects: [DetectedObject(kind: .object, label: "laptop", box: RelativeRect(x: 0.2, y: 0.3, width: 0.4, height: 0.4), confidence: 0.82)],
+            scene: [SceneLabel(label: "office", confidence: 0.71)],
+            sensitive: [SensitiveFinding(kind: .email, masked: "ma••••••om", box: nil)],
+            locations: [LocationHint(place: "52.52000, 13.40500", basis: "GPS", provenance: .metadata)],
+            interpretation: Interpretation(logos: [Assumption(name: "Beispielmarke", reason: "Schriftzug")],
+                                           context: "Ein Arbeitsplatz."))
+        record(try await snapshot(ScrollView { AdvancedSections(advanced: advanced).padding() }
+            .frame(width: 480, height: 620)), "advanced-results-de")
+    }
+
     // MARK: Rendering
 
     private func snapshot(_ view: some View) async throws -> CGImage {

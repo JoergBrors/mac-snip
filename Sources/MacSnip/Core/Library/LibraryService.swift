@@ -59,8 +59,8 @@ final class LibraryService: ImageRecording {
     /// The analysis of this image; joins one that is already running.
     func analysis(for image: ImageBox) async -> ImageAnalysis {
         if let entry = analyses.first(where: { $0.image.image === image.image }) { return await entry.task.value }
-        let analyzer = self.analyzer, language = languageCode
-        let task = Task { await analyzer.analyze(image, language: language) }
+        let analyzer = self.analyzer, request = analysisRequest
+        let task = Task { await analyzer.analyze(image, request: request) }
         analyses.append((image, task))
         if analyses.count > 2 { analyses.removeFirst() } // bounded: each entry keeps an image in memory
         return await task.value
@@ -68,7 +68,11 @@ final class LibraryService: ImageRecording {
 
     /// Analyzes a stored image again (browser action).
     func reanalyze(_ item: ArchivedImage, image: ImageBox) async {
-        let analysis = await analyzer.analyze(image, language: languageCode)
+        var source = image
+        if source.metadata == nil { // the history copy is re-encoded: keep what was read from the original
+            source.metadata = item.analysis?.advanced?.fileMetadata
+        }
+        let analysis = await analyzer.analyze(source, request: analysisRequest)
         await library.setAnalysis(analysis, for: item.id)
         if let path = item.savedPath, FileManager.default.fileExists(atPath: path) {
             await write(URL(fileURLWithPath: path), source: item.source, mode: item.mode, date: item.date,
@@ -80,6 +84,10 @@ final class LibraryService: ImageRecording {
     func enforceLimits() async { await library.enforce(await limits()) }
 
     func waitUntilIdle() async { await tail?.value }
+
+    private var analysisRequest: AnalysisRequest {
+        AnalysisRequest(language: languageCode, features: settings().enabledFeatures)
+    }
 
     private var languageCode: String {
         switch settings().language {

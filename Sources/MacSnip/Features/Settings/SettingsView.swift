@@ -26,6 +26,8 @@ struct SettingsView: View {
                 .tabItem { Label(L10n.t("settings.capture"), systemImage: "viewfinder") }
             ShortcutsTab(model: model)
                 .tabItem { Label(L10n.t("settings.shortcuts"), systemImage: "keyboard") }
+            AnalysisTab(model: model)
+                .tabItem { Label(L10n.t("settings.analysis"), systemImage: "sparkles") }
             OutputTab(model: model)
                 .tabItem { Label(L10n.t("settings.output"), systemImage: "square.and.arrow.down") }
             HistoryTab(model: model, actions: history)
@@ -33,7 +35,7 @@ struct SettingsView: View {
             PrivacyTab(model: model)
                 .tabItem { Label(L10n.t("settings.privacy"), systemImage: "hand.raised") }
         }
-        .frame(width: 620, height: 540)
+        .frame(width: 700, height: 580)
     }
 }
 
@@ -173,6 +175,38 @@ private struct ShortcutsTab: View {
             }
             if let error = model.shortcutErrors[action] { Text(error).font(.caption).foregroundStyle(.red) }
         }
+    }
+}
+
+private struct AnalysisTab: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(L10n.t("settings.library.analyze"), isOn: $model.settings.analyzeContent)
+                Text(L10n.t(AppleIntelligenceDescriber.status.titleKey)).font(.caption).foregroundStyle(.secondary)
+                Text(L10n.t("settings.analysis.help")).font(.caption).foregroundStyle(.secondary)
+            }
+            Section(L10n.t("settings.analysis.measured")) {
+                ForEach(AnalysisFeature.allCases.filter { !$0.needsModel }, id: \.self, content: toggle)
+            }
+            Section(L10n.t("settings.analysis.assumed")) {
+                ForEach(AnalysisFeature.allCases.filter(\.needsModel), id: \.self, content: toggle)
+                Text(L10n.t("settings.analysis.modelNeeded")).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func toggle(_ feature: AnalysisFeature) -> some View {
+        Toggle(L10n.t(feature.titleKey), isOn: Binding(
+            get: { model.settings.enabledFeatures.contains(feature) },
+            set: { on in
+                var set = model.settings.enabledFeatures
+                if on { set.insert(feature) } else { set.remove(feature) }
+                model.settings.analysisFeatures = AnalysisFeature.allCases.filter(set.contains).map(\.rawValue)
+            }))
     }
 }
 

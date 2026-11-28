@@ -42,7 +42,10 @@ Turn on the image history (*Settings → History*) and MacSnip turns screenshots
 - **Structures** it: title, summary, category, keywords and key facts.
 - **Reads** it: recognized text, links, e-mail addresses, phone numbers, dates and barcodes.
 - **Finds** it again: a browser with ranked search that also matches similar words, and filters.
-- **On request** (without the history): extract text, analyze a new capture or the clipboard image.
+- **On request** (without the history): extract text, analyze a new capture, the clipboard image or an image file.
+- **Looks closer:** objects and their positions, scenes, file metadata, faces and sensitive details with an
+  anonymized copy; on macOS 27 also guesses about landmarks, logos, places and context.
+- **Says how it knows:** every statement is marked *observed*, *from metadata* or *AI assumption*.
 - **Passes it on:** one `.metadaten.json` per saved image; share with description or text, with embedded metadata
   or as a ZIP package.
 
@@ -51,9 +54,9 @@ no telemetry). The history is off by default and never uses more than 5 % of the
 
 | macOS | What you get |
 | --- | --- |
-| 14 – 15 | text recognition, classification and extracted data |
+| 14 – 15 | text recognition, objects, scenes, file metadata, privacy detection and anonymization |
 | 26 | additionally titles, summaries and facts from the recognized text |
-| 27 | additionally descriptions of the picture itself |
+| 27 | additionally picture descriptions, German and English, and guesses about landmarks, logos, places, context |
 
 Apple Intelligence rows need a supported Mac with Apple Intelligence enabled. AI output can be wrong. Image
 description has been tested on macOS 27; behaviour on older versions has not been verified.
@@ -69,7 +72,7 @@ brew install --cask joergbrors/tap/macsnip
 ```
 
 Notarized builds for Apple silicon are on the [Releases page](https://github.com/JoergBrors/mac-snip/releases).
-Installation: [release notes](docs/releases/v1.3.0.md).
+Installation: [release notes](docs/releases/v1.4.0.md).
 
 ## Build, install, launch
 

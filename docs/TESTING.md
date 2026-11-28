@@ -35,7 +35,7 @@ automated, interaction with the app or third-party software is not; **simulated*
 because that would require Accessibility permission to control them.
 
 <!-- checklist:begin -->
-Last automated run: 2026-11-28, commit `aab9fc7` with local changes.
+Last automated run: 2026-11-28, commit `88c4809` with local changes.
 
 | # | Check | Coverage | Automated result | Still by hand | Manual result |
 | --- | --- | --- | --- | --- | --- |

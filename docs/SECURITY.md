@@ -15,6 +15,12 @@
 - Search uses on-device word embeddings; queries are not stored.
 - Releases: signing credentials exist only in the approval-protected environment `release-signing`; a version tag
   publishes and pushes the cask to the Homebrew tap ([release architecture](RELEASE-ARCHITECTURE.md)).
+- Advanced analysis stores only masked excerpts of sensitive findings, but the recognized text next to them is
+  complete. With the metadata inspector on, history and metadata files keep file metadata including GPS.
+- No person is identified; face detection stores positions only. Locations are never looked up online.
+- Anonymization is best effort: it covers what was found with opaque black in a copy. It is not a guarantee.
+- Shared packages and text omit location hints and file metadata, but may contain recognized text where chosen, and
+  context descriptions that mention places.
 - Analysis uses Vision and the on-device system language model only; nothing is sent anywhere. Model output is
   only displayed, never executed.
 - The `.metadaten.json` file next to each saved image contains recognized text, also in synced folders. Turn off *Describe image

@@ -16,4 +16,6 @@ requested, not granted, revoked and granted. Newer macOS versions may ask you to
 If the permission seems stuck after rebuilding an ad-hoc signed app, remove MacSnip from the list and add it
 again, or run `tccutil reset ScreenCapture app.macsnip.MacSnip` yourself.
 
+*Analyze Image File…* reads only the file you choose.
+
 Protected (DRM) content is blanked by macOS and appears black. MacSnip does not try to circumvent this.

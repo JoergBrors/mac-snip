@@ -52,7 +52,7 @@ final class OnDeviceAnalysisTests: XCTestCase {
         context.setFillColor(CGColor(srgbRed: 0.05, green: 0.2, blue: 0.9, alpha: 1))
         context.fill(CGRect(x: 360, y: 140, width: 220, height: 220))
         let analysis = await OnDeviceImageAnalyzer()
-            .analyze(ImageBox(image: try XCTUnwrap(context.makeImage())), language: "de")
+            .analyze(ImageBox(image: try XCTUnwrap(context.makeImage())), request: AnalysisRequest(language: "de"))
         let description = try XCTUnwrap(analysis.visualDescription)
         print("DESCRIPTION \(description)")
         XCTAssertTrue(description.localizedStandardContains("rot"), description)
@@ -63,7 +63,7 @@ final class OnDeviceAnalysisTests: XCTestCase {
         guard case .available = AppleIntelligenceDescriber.status else {
             throw XCTSkip("Apple Intelligence unavailable: \(AppleIntelligenceDescriber.status)")
         }
-        let analysis = await OnDeviceImageAnalyzer().analyze(try invoice(), language: "de")
+        let analysis = await OnDeviceImageAnalyzer().analyze(try invoice(), request: AnalysisRequest(language: "de"))
         XCTAssertNotEqual(analysis.engine, .vision)
         XCTAssertFalse(analysis.title.isEmpty)
         XCTAssertFalse(analysis.summary.isEmpty)
@@ -71,5 +71,55 @@ final class OnDeviceAnalysisTests: XCTestCase {
         json.lifetime = .keepAlways
         add(json)
         print("ANALYSIS engine=\(analysis.engine.rawValue) category=\(analysis.category.rawValue) title=\(analysis.title)")
+    }
+}
+
+/// Real Vision and model runs on synthetic pictures (no photographs, no people, no landmarks).
+@MainActor
+final class AdvancedOnDeviceTests: XCTestCase {
+    private var isCI: Bool { ProcessInfo.processInfo.environment["MACSNIP_CI"] == "1" }
+
+    private func card(_ text: String) throws -> ImageBox {
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 1000, height: 500, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        NSColor.white.setFill()
+        NSRect(x: 0, y: 0, width: 1000, height: 500).fill()
+        (text as NSString).draw(in: NSRect(x: 60, y: 60, width: 880, height: 380), withAttributes: [
+            .font: NSFont.systemFont(ofSize: 38), .foregroundColor: NSColor.black])
+        return ImageBox(image: try XCTUnwrap(context.makeImage()))
+    }
+
+    func testRealPrivacyDetectionAndAnonymization() throws {
+        let image = try card("Kontakt: max@example.com\nIBAN DE89 3704 0044 0532 0130 00\nÖffentlicher Hinweis")
+        let findings = AdvancedAnalyzer.sensitive(image.image, lines: VisionDetectors.textLines(image.image))
+        try XCTSkipIf(findings.isEmpty && isCI, "text recognition is unavailable on this CI machine")
+        XCTAssertTrue(Set(findings.map(\.kind)).isSuperset(of: [.email, .iban]), "\(findings)")
+        XCTAssertFalse(findings.contains { $0.kind == .face })
+        let redacted = try Redactor.redact(image.image, findings: findings)
+        let after = VisionExtractor.recognizeText(redacted)
+        XCTAssertFalse(after.contains("example.com") || after.contains("3704"), after)
+        XCTAssertTrue(after.contains("Hinweis"), after)
+        record(redacted, "anonymized-sample")
+    }
+
+    func testModelDoesNotInventLandmarksOrLogos() async throws {
+        guard case .available(vision: true) = AppleIntelligenceDescriber.status else {
+            throw XCTSkip("no on-device model with image input")
+        }
+        let image = try card("Einkaufsliste\nMilch\nBrot\nÄpfel")
+        let result = await AdvancedAnalyzer().analyze(image, features: Set(AnalysisFeature.allCases), language: "de")
+        let interpretation = result?.interpretation
+        print("INTERPRETATION \(String(describing: interpretation)) unavailable=\(result?.unavailable ?? [])")
+        print("SCENE \(result?.scene.map(\.label) ?? []) OBJECTS \(result?.objects.map(\.label) ?? [])")
+        XCTAssertEqual(result?.unavailable, [])
+        XCTAssertEqual(interpretation?.landmarks ?? [], [])
+        XCTAssertEqual(interpretation?.logos ?? [], [])
+        XCTAssertFalse((interpretation?.descriptionDE ?? "").isEmpty)
+        XCTAssertFalse((interpretation?.descriptionEN ?? "").isEmpty)
+        XCTAssertTrue(result?.sensitive.isEmpty ?? false)
     }
 }

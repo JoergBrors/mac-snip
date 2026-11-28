@@ -4,7 +4,8 @@ import XCTest
 
 private actor SlowAnalyzer: ImageAnalyzing {
     var calls = 0
-    func analyze(_ image: ImageBox, language: String) async -> ImageAnalysis {
+    func analyze(_ image: ImageBox, request: AnalysisRequest) async -> ImageAnalysis {
+        let language = request.language
         calls += 1
         try? await Task.sleep(for: .milliseconds(50))
         var a = OnDeviceImageAnalyzer.combine(content: ExtractedContent(text: "SECRET-4711"), model: nil,
@@ -28,7 +29,7 @@ final class SharingTests: XCTestCase {
     private func controller() -> ShareController {
         let analyzer = self.analyzer
         return ShareController(encoder: ImageEncodingService(), clipboard: clipboard) {
-            await analyzer.analyze($0, language: "de")
+            await analyzer.analyze($0, request: AnalysisRequest(language: "de"))
         }
     }
 

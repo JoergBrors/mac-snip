@@ -9,6 +9,7 @@ final class LibraryBrowserModel: ObservableObject {
     @Published private(set) var searchRequests = 0
     @Published var source: ImageSource?
     @Published var category: ContentCategory?
+    @Published var trait: AnalysisTrait?
     @Published var selection: UUID? { didSet { if oldValue != selection { loadPreview() } } }
     @Published private(set) var thumbnails: [UUID: NSImage] = [:]
     @Published private(set) var preview: NSImage?
@@ -33,11 +34,24 @@ final class LibraryBrowserModel: ObservableObject {
     var filtered: [ArchivedImage] {
         let candidates = items.filter {
             (source == nil || $0.source == source) && (category == nil || $0.analysis?.category == category)
+                && matchesTrait($0)
         }
         return SmartSearch.rank(candidates, query: query) // best matches first
     }
 
     func focusSearch() { searchRequests += 1 }
+
+    private func matchesTrait(_ item: ArchivedImage) -> Bool {
+        guard let trait else { return true }
+        return trait.applies(to: item.analysis?.advanced)
+    }
+
+    func anonymize(_ item: ArchivedImage) {
+        Task {
+            guard let image = await fullImage(item) else { return }
+            await Anonymizer(encoder: encoder, clipboard: clipboard).run(image)
+        }
+    }
 
     var selected: ArchivedImage? { items.first { $0.id == selection } }
     var usedBytes: Int64 { items.reduce(0) { $0 + $1.byteSize } }

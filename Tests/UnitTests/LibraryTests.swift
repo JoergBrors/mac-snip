@@ -14,7 +14,8 @@ private struct StubDescriber: ImageDescribing {
 
 private actor CountingAnalyzer: ImageAnalyzing {
     var calls = 0
-    func analyze(_ image: ImageBox, language: String) async -> ImageAnalysis {
+    func analyze(_ image: ImageBox, request: AnalysisRequest) async -> ImageAnalysis {
+        let language = request.language
         calls += 1
         return OnDeviceImageAnalyzer.combine(
             content: ExtractedContent(text: "Invoice 4711\nhttps://example.com"), model: nil, language: language)
@@ -60,7 +61,7 @@ final class LibraryPolicyTests: XCTestCase {
         let model = ModelDescription(title: "T", summary: "S", category: .document, tags: ["x"],
                                      facts: [Fact(label: "a", value: "b")], engine: .appleIntelligenceText)
         let a = await OnDeviceImageAnalyzer(describer: StubDescriber(result: model))
-            .analyze(ImageBox(image: makeImage(width: 40, height: 40)), language: "de")
+            .analyze(ImageBox(image: makeImage(width: 40, height: 40)), request: AnalysisRequest(language: "de"))
         XCTAssertEqual(a.title, "T")
         XCTAssertEqual(a.category, .document)
         XCTAssertEqual(a.facts.count, 1)

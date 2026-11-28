@@ -1,8 +1,17 @@
 # Implementation status (2026-11-28)
 
-Latest published release: **1.3.0**. The working tree contains unreleased changes.
+Latest published release: **1.3.0**. Version **1.4.0** is prepared locally: not pushed, not tagged, not published.
 
-## Unreleased: eleven global shortcuts and on-demand actions
+## 1.4.0: advanced on-device analysis
+
+- Implemented per [ADR 0017](docs/adr/0017-advanced-on-device-analysis.md).
+- `make check`: 167 tests, 7 live checks skipped, 0 failures. Real runs on this Mac (synthetic pictures): e-mail and
+  IBAN found and unreadable after anonymization; the model returned no landmarks, logos or places for a shopping list
+  and descriptions in both languages, but also an unnecessary symbolism sentence.
+- **Not verified:** recognition quality on photographs (landmarks, logos, objects, faces, license plates), performance
+  on large images, the new windows and settings tab in the running app, macOS 14 to 26, CI for these changes.
+
+## 1.4.0: eleven global shortcuts and on-demand actions
 
 - Shortcuts ⌃⌥W E R A T D H F O I V with settings, text extraction, capture and analyze, clipboard analysis, ranked
   smart search; ADR 0015 and 0016; documentation and ADRs revised.

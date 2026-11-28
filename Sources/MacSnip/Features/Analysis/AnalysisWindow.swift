@@ -12,12 +12,15 @@ final class AnalysisModel: ObservableObject {
     }
     @Published var content: Content = .working
     @Published var image: NSImage?
+    /// Full-resolution image of the current result.
+    private(set) var source: CGImage?
     /// Distinguishes results, so a slow earlier request cannot replace a newer one.
     private(set) var generation = 0
 
     func begin(_ image: CGImage, content initial: Content = .working) -> Int {
         generation += 1
         self.image = NSImage(cgImage: image, size: .zero)
+        source = image
         content = initial
         return generation
     }
@@ -47,13 +50,17 @@ enum AnalysisPanel {
 struct AnalysisView: View {
     @ObservedObject var model: AnalysisModel
     let copy: (String) -> Void
+    var anonymize: (CGImage) -> Void = { _ in }
+    @State private var showBoxes = true
     let share: (ShareAction, ImageAnalysis) -> Void
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if let image = model.image {
-                    Image(nsImage: image).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 220)
+                    Image(nsImage: image).resizable().scaledToFit()
+                        .overlay { if showBoxes, case .analysis(let a) = model.content { BoxOverlay(advanced: a.advanced) } }
+                        .frame(maxWidth: .infinity, maxHeight: 240)
                         .accessibilityLabel(L10n.t("preview.thumbnail"))
                 }
                 switch model.content {
@@ -103,5 +110,12 @@ struct AnalysisView: View {
             ForEach(a.links, id: \.self) { Text($0).textSelection(.enabled) }
         }
         LabeledContent(L10n.t("browser.engine")) { Text(L10n.t(a.engine.titleKey)) }
+        Divider()
+        HStack {
+            Toggle(L10n.t("advanced.showBoxes"), isOn: $showBoxes)
+            Spacer()
+            Button(L10n.t("anonymize.action")) { if let image = model.source { anonymize(image) } }
+        }
+        AdvancedSections(advanced: a.advanced)
     }
 }

@@ -52,7 +52,7 @@ final class SmartSearchTests: XCTestCase {
         let png = try ImageEncodingService().encode(makeImage(), format: .png, jpegQuality: 1)
         board.clearContents()
         board.setData(png, forType: .png)
-        XCTAssertNotNil(ClipboardMonitor.image(from: board))
+        XCTAssertNotNil(ClipboardMonitor.image(from: board)?.image)
         board.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
         XCTAssertNil(ClipboardMonitor.image(from: board))
         board.clearContents()

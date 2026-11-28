@@ -19,7 +19,24 @@ enum SharePackager {
                 + a.facts.map { "• \($0.label): \($0.value)" }).joined(separator: "\n"))
         }
         if !a.links.isEmpty { blocks.append(a.links.joined(separator: "\n")) }
+        // Model guesses are marked as such wherever the text goes. Locations, sensitive findings and file
+        // metadata are never part of it.
+        if let i = a.advanced?.interpretation {
+            let guesses = (i.landmarks + i.logos).map(\.name)
+            if !guesses.isEmpty {
+                blocks.append(L10n.t("provenance.assumption", in: a.language) + ": " + guesses.joined(separator: ", "))
+            }
+        }
         return blocks.filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+
+    /// The analysis as it may leave the Mac: without location hints and the original file's metadata (GPS).
+    static func shareable(_ analysis: ImageAnalysis) -> ImageAnalysis {
+        var result = analysis
+        result.advanced?.fileMetadata = nil
+        result.advanced?.locations = []
+        result.advanced?.interpretation?.locations = []
+        return result
     }
 
     static func recognizedText(_ a: ImageAnalysis) -> String { a.text }
@@ -58,7 +75,7 @@ enum SharePackager {
 
         let metadata = SavedImageMetadata(file: "\(name).png", capturedAt: date, source: .capture, mode: nil,
                                           width: image.width, height: image.height, format: "png",
-                                          byteSize: Int64(png.count), analysis: a)
+                                          byteSize: Int64(png.count), analysis: shareable(a))
         try MetadataFileWriter.encode(metadata).write(
             to: MetadataFileWriter.url(forImage: "\(name).png", in: folder))
 

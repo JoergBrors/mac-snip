@@ -21,6 +21,7 @@ final class ClosureMenuItem: NSMenuItem {
 struct MenuActions {
     var capture: (CaptureMode) -> Void
     var perform: (HotkeyAction) -> Void
+    var analyzeFile: () -> Void
     var setDelay: (Int) -> Void
     var customDelay: () -> Void
     var toggleClipboard: () -> Void
@@ -91,6 +92,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
                 actions.perform(action)
             })
         }
+        menu.addItem(ClosureMenuItem(title: L10n.t("menu.analyzeFile")) { [actions] in actions.analyzeFile() })
         menu.addItem(.separator())
 
         let delayItem = NSMenuItem(title: L10n.t("menu.delay"), action: nil, keyEquivalent: "")

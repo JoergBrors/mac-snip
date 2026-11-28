@@ -45,6 +45,7 @@ struct ImageAnalysis: Codable, Equatable, Sendable {
     var engine: AnalysisEngine
     var language: String
     var analyzedAt: Date
+    var advanced: AdvancedAnalysis? = nil
 }
 
 struct ArchivedImage: Codable, Equatable, Identifiable, Sendable {
@@ -70,7 +71,7 @@ struct ArchivedImage: Codable, Equatable, Identifiable, Sendable {
         guard !q.isEmpty else { return true }
         var fields: [String] = [savedPath ?? ""]
         if let a = analysis {
-            fields += [a.title, a.summary, a.visualDescription ?? "", a.text] + a.tags + a.links + a.emails + a.barcodes
+            fields += [a.title, a.summary, a.visualDescription ?? "", a.text] + a.tags + (a.advanced?.searchTerms ?? []) + a.links + a.emails + a.barcodes
             fields += a.facts.flatMap { [$0.label, $0.value] }
         }
         return fields.contains { $0.localizedStandardContains(q) }
@@ -80,6 +81,8 @@ struct ArchivedImage: Codable, Equatable, Identifiable, Sendable {
 /// A CGImage is immutable; this lets it cross concurrency domains.
 struct ImageBox: @unchecked Sendable {
     let image: CGImage
+    /// Metadata of the file the image came from, read before any re-encoding.
+    var metadata: FileMetadata? = nil
 }
 
 struct LibraryLimits: Equatable, Sendable {

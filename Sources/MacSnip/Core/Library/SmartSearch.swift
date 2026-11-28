@@ -72,6 +72,14 @@ enum SmartSearch {
                 (a.summary, 2, false), (a.visualDescription ?? "", 2, false), (a.text, 1, false),
                 ((a.links + a.emails + a.phoneNumbers + a.barcodes).joined(separator: " "), 1, false),
             ]
+            if let x = a.advanced {
+                let named = x.interpretation.map { ($0.landmarks + $0.logos + $0.locations).map(\.name) } ?? []
+                fields += [
+                    ((named + x.locations.map(\.place)).joined(separator: " "), 3, false),
+                    ((x.objects.map(\.label) + x.scene.map(\.label)).joined(separator: " "), 2, true),
+                    (x.searchTerms.joined(separator: " "), 1, false),
+                ]
+            }
         }
         return fields.map { (normalize($0.0), $0.1, $0.2) }
     }
