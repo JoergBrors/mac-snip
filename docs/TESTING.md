@@ -12,7 +12,13 @@ Press each of ⌃⌥W, E, R, A, T, D, H, F, O, I, V in another application and c
 ## Camera: tests with real devices
 
 Automated tests (`CameraTests`) use a mock camera and generated images; they never open a camera. The following need
-hardware and a person. **None has been performed yet.**
+hardware and a person. Results so far (2026-11-29, Mac17,14, macOS 27.2.1; iPhone model and iOS version not recorded):
+
+- iPhone at first listed neither by QuickTime Player, `system_profiler` nor a discovery probe; later the probe listed
+  it as Continuity Camera and Desk View while the USB tree showed no iPhone (wireless). What changed is unknown. This
+  covers discovery only, not preview or capture in MacSnip.
+- A capture in the debug build crashed (exception in `capturePhoto`, camera not recorded). Fixed afterwards; the fix
+  is **not yet confirmed** with a camera.
 
 | # | Check | Result |
 | --- | --- | --- |
@@ -26,6 +32,10 @@ hardware and a person. **None has been performed yet.**
 | C8 | Live reading of a label with barcode and QR code | open |
 | C9 | Camera indicator goes off when the window closes or MacSnip quits | open |
 | C10 | The notarized release build can use the camera | open |
+| C11 | Wireless: appears without cable | observed in a discovery probe only |
+| C12 | Wireless: call, unlock, pause button show *interrupted* and recover | open |
+| C13 | Wireless: out of range, switch to another camera, return | open |
+| C14 | Wireless: immediate and delayed capture, ⌃⌥K, automatic analysis | open |
 
 ## Checklist
 

@@ -9,6 +9,7 @@ Release notes: [docs/releases/v1.6.0.md](docs/releases/v1.6.0.md). First publica
 - Camera window (⌃⌥K) for iPhone (Continuity Camera), built-in and USB cameras: live preview, connection
   monitoring, still capture with video-frame fallback, delay, batch mode, optional live text and code reading.
 - Import of photos and document scans from iPhone and iPad.
+- Wireless use: interruption display, automatic reconnection, camera switching and return to the iPhone.
 - Camera pictures use clipboard, files, history, analysis, inventory export and anonymization.
 
 ### Changed

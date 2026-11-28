@@ -23,6 +23,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.macsnip.MacSnip
         INFOPLIST_FILE: Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/MacSnip/Core/Camera/MacSnip-Bridging-Header.h
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: MacSnip.entitlements
         CODE_SIGN_STYLE: Manual

@@ -371,3 +371,7 @@
 "camera.import" = "Von iPhone/iPad importieren…";
 "camera.importHint" = "Foto aufnehmen oder Dokumente scannen wählen";
 "camera.retry" = "Erneut versuchen";
+"camera.interrupted" = "Die Kamera liefert kein Bild. iPhone sperren und in der Nähe halten; MacSnip verbindet sich automatisch neu.";
+"camera.notice.switched" = "%@ ist nicht mehr verfügbar. Jetzt wird %@ verwendet.";
+"camera.notice.lost" = "%@ ist nicht mehr verfügbar.";
+"camera.notice.returned" = "%@ ist wieder verfügbar und wird verwendet.";

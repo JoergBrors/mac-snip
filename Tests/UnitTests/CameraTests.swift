@@ -1,3 +1,4 @@
+import CoreMedia
 import XCTest
 @testable import MacSnip
 
@@ -10,6 +11,8 @@ private final class MockCamera: CameraProviding, @unchecked Sendable {
     var photo: Data?
     var frame: CGImage? = makeImage()
     var startFails = false
+    var failingStarts = 0
+    var delivering = true
     private(set) var requests = 0, stops = 0, photos = 0
     private(set) var started: [String] = []
     private(set) var handler: (@Sendable () -> Void)?
@@ -21,6 +24,7 @@ private final class MockCamera: CameraProviding, @unchecked Sendable {
     func stopObserving() { handler = nil }
     func start(deviceID: String) async throws -> CameraCapabilities {
         if startFails { throw CameraError.cannotConfigure }
+        if failingStarts > 0 { failingStarts -= 1; throw CameraError.cannotConfigure }
         started.append(deviceID)
         return capabilities
     }
@@ -30,6 +34,7 @@ private final class MockCamera: CameraProviding, @unchecked Sendable {
         return photo
     }
     func latestFrame() async -> CGImage? { frame }
+    func isDelivering() async -> Bool { delivering }
     func stop() async { stops += 1 }
 }
 
@@ -45,7 +50,8 @@ private func makeImage(width: Int = 40, height: Int = 20) -> CGImage {
 @MainActor
 final class CameraTests: XCTestCase {
     private func make(_ camera: MockCamera, remembered: String? = nil) -> CameraSessionModel {
-        CameraSessionModel(provider: camera, tick: .milliseconds(5), remembered: { remembered })
+        CameraSessionModel(provider: camera, tick: .milliseconds(5), healthInterval: .seconds(600),
+                           retryDelay: .milliseconds(1), remembered: { remembered })
     }
 
     private func wait(_ condition: () -> Bool) async {
@@ -83,6 +89,21 @@ final class CameraTests: XCTestCase {
         XCTAssertEqual(model.state, .permissionDenied)
     }
 
+    func testObjectiveCExceptionIsCaughtInsteadOfCrashing() {
+        let reason = MacSnipCatchException {
+            NSException(name: .invalidArgumentException, reason: "bad settings", userInfo: nil).raise()
+        }
+        XCTAssertEqual(reason, "NSInvalidArgumentException: bad settings")
+        XCTAssertNil(MacSnipCatchException {})
+    }
+
+    func testLargestPhotoSize() {
+        let sizes = [CMVideoDimensions(width: 1920, height: 1080), CMVideoDimensions(width: 4032, height: 3024),
+                     CMVideoDimensions(width: 0, height: 0)]
+        XCTAssertEqual(CameraSelection.largest(sizes)?.width, 4032)
+        XCTAssertNil(CameraSelection.largest([]))
+    }
+
     func testSelectionPrefersRememberedThenPhone() {
         let devices = [CameraDevice(id: "b", name: "B", kind: .builtIn),
                        CameraDevice(id: "p", name: "P", kind: .continuity),
@@ -104,6 +125,62 @@ final class CameraTests: XCTestCase {
         await model.devicesChanged()
         XCTAssertEqual(model.state, .ready)
         XCTAssertEqual(camera.started, ["usb", "phone"])
+    }
+
+    func testSlowWirelessStartIsRetried() async {
+        let camera = MockCamera()
+        camera.failingStarts = 2
+        let model = make(camera)
+        await model.open()
+        XCTAssertEqual(model.state, .ready)
+        await model.close()
+    }
+
+    func testReturnsToPhoneWhenItReappears() async {
+        let camera = MockCamera()
+        let usb = camera.list[0], phone = CameraDevice(id: "phone", name: "Phone", kind: .continuity)
+        camera.list = [usb, phone]
+        let model = make(camera)
+        await model.open()
+        camera.list = [usb]
+        await model.devicesChanged()
+        XCTAssertEqual(model.selected, usb)
+        XCTAssertNotNil(model.notice)
+        camera.list = [usb, phone]
+        await model.devicesChanged()
+        XCTAssertEqual(model.selected, phone)
+        XCTAssertEqual(camera.started, ["phone", "usb", "phone"])
+        await model.close()
+    }
+
+    func testChosenCameraIsKeptWhenPhoneAppears() async {
+        let camera = MockCamera()
+        let model = make(camera, remembered: "usb")
+        await model.open()
+        camera.list.append(CameraDevice(id: "phone", name: "Phone", kind: .continuity))
+        await model.devicesChanged()
+        XCTAssertEqual(camera.started, ["usb"])
+        await model.close()
+    }
+
+    func testSilentCameraIsShownAsInterruptedReconnectedAndRecovers() async {
+        let camera = MockCamera()
+        let model = make(camera)
+        await model.open()
+        camera.delivering = false
+        for _ in 1..<CameraSessionModel.missesBeforeInterruption { await model.checkHealth() }
+        XCTAssertEqual(model.state, .ready)
+        await model.checkHealth()
+        XCTAssertEqual(model.state, .interrupted)
+        model.trigger() // nothing is taken while there is no picture
+        XCTAssertEqual(model.state, .interrupted)
+        for _ in 0..<CameraSessionModel.missesBetweenReconnects { await model.checkHealth() }
+        XCTAssertEqual(camera.started.count, 2)
+        XCTAssertEqual(model.state, .interrupted)
+        camera.delivering = true
+        await model.checkHealth()
+        XCTAssertEqual(model.state, .ready)
+        await model.close()
     }
 
     func testStartFailureIsReported() async {

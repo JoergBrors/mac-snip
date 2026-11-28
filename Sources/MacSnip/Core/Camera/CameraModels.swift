@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreMedia
 import Foundation
 
 enum CameraKind: String, Equatable, Sendable {
@@ -38,12 +39,20 @@ protocol CameraProviding: AnyObject, Sendable {
     func start(deviceID: String) async throws -> CameraCapabilities
     /// Encoded still image from the photo pipeline, including its metadata.
     func capturePhoto() async throws -> Data
-    /// The most recent video frame, upright according to the device.
+    /// The most recent video frame, upright according to the device; nil if frames stopped arriving.
     func latestFrame() async -> CGImage?
+    /// Whether the running camera is available and sends pictures right now.
+    func isDelivering() async -> Bool
     func stop() async
 }
 
 enum CameraSelection {
+    /// The largest of the reported photo sizes; nil when a device reports none.
+    static func largest(_ sizes: [CMVideoDimensions]) -> CMVideoDimensions? {
+        sizes.filter { $0.width > 0 && $0.height > 0 }
+            .max { Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height) }
+    }
+
     /// The remembered camera if present, otherwise an iPhone, then built-in, then external.
     static func choose(from devices: [CameraDevice], remembered: String?) -> CameraDevice? {
         if let match = devices.first(where: { $0.id == remembered }) { return match }

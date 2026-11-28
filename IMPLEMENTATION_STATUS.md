@@ -5,7 +5,14 @@ Latest published release: **1.3.0**. Version **1.6.0** is prepared locally (incl
 ## 1.6.0: camera and Continuity Camera
 
 - Implemented per [ADR 0019](docs/adr/0019-camera-and-continuity-camera.md).
-- Local `make release` of commit `2bbc267`: arm64 app and DMG accepted by the notary service, RELEASABLE; camera
+- **Crash found by the user** with a real camera: `capturePhoto(with:delegate:)` raised an exception (SIGABRT). The
+  exception text was not captured. Changed: photo dimensions are set after the session starts, settings are limited
+  to what the output allows, exceptions are caught and the video frame is used. `make test`: 198 tests, 7 skipped,
+  0 failures. **The fix has not been confirmed with a camera.** The iPhone appeared in discovery after a delay on the
+  user's Mac (also absent in QuickTime Player before).
+- Wireless resilience per [ADR 0020](docs/adr/0020-wireless-camera-resilience.md): health check, reconnection,
+  switching; additionally an inactive video connection no longer reaches the capture call. Tested with the mock camera.
+- Superseded, contains the crash: local `make release` of commit `2bbc267`: arm64 app and DMG accepted by the notary service, RELEASABLE; camera
   entitlement present. Preparation only.
 - `make check`: 196 tests, with 7 tests skipped and 0 failures. Camera tests use a mock camera, generated PDFs and a private pasteboard.
 - Earlier check on this Mac: one external camera listed, no iPhone visible, camera permission not yet requested.

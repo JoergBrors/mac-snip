@@ -89,6 +89,9 @@ struct CameraView: View {
                 .disabled(model.isBusy || model.devices.isEmpty)
                 DeviceImportControl(onImport: onImport).fixedSize()
             }
+            if let notice = model.notice {
+                Label(notice, systemImage: "arrow.triangle.2.circlepath").font(.callout)
+            }
             stage.frame(minHeight: 340)
             if let size = model.capabilities {
                 Text(size.photoSize.map { L10n.t("camera.photoSize", Int($0.width), Int($0.height)) }
@@ -127,6 +130,12 @@ struct CameraView: View {
             case .requestingPermission: message("camera.requesting")
             case .starting: ProgressView().controlSize(.large)
             case .noCamera: message("camera.noneHelp")
+            case .interrupted:
+                VStack(spacing: 10) {
+                    ProgressView().controlSize(.large)
+                    message("camera.interrupted")
+                }
+                .padding().background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 10))
             case .permissionDenied:
                 VStack(spacing: 10) {
                     message("camera.denied")

@@ -371,3 +371,7 @@
 "camera.import" = "Import from iPhone/iPad…";
 "camera.importHint" = "Choose Take Photo or Scan Documents";
 "camera.retry" = "Try Again";
+"camera.interrupted" = "The camera sends no picture. Lock the iPhone and keep it nearby; MacSnip reconnects automatically.";
+"camera.notice.switched" = "%@ is no longer available. Now using %@.";
+"camera.notice.lost" = "%@ is no longer available.";
+"camera.notice.returned" = "%@ is available again and in use.";

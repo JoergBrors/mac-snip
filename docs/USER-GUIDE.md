@@ -88,6 +88,22 @@ result. Detection misses things: check the picture before sharing it. The origin
   pictures arrive at once, some are stored without analysis; analyze them again in the history.
 - Closing the window switches the camera off.
 
+#### Wireless setup and troubleshooting
+
+No cable is needed. Requirements ([Apple](https://support.apple.com/en-us/102546)): iPhone XR or newer with iOS 16 or
+newer; the same Apple Account with two-factor authentication; Wi-Fi and Bluetooth on both; *Settings → General →
+AirPlay & Continuity → Continuity Camera* on; the iPhone shares no cellular connection and the Mac no internet
+connection; the Mac is not using AirPlay or Sidecar. Place the iPhone nearby, locked, stable, rear camera towards you,
+preferably in landscape.
+
+If it does not appear: first look in QuickTime Player (*New Movie Recording*, menu next to the record button). Missing
+there too means the cause is outside MacSnip. Check the requirements, install updates, unlock and lock the iPhone once
+after a restart, connect it by cable and trust the Mac, restart iPhone or Mac. After *Disconnect* on the iPhone or
+leaving Bluetooth range, connect it by cable once to add it back.
+
+While MacSnip is open it shows when the camera sends no picture (call, unlocked or paused iPhone) and reconnects. If
+the iPhone disappears, another camera is used and named; the iPhone is used again when it returns.
+
 ### Saving
 
 Enable *Save to File* and pick a folder (default `~/Pictures/MacSnip`); OneDrive and iCloud Drive work like any
@@ -194,6 +210,23 @@ unverändert.
   Bildarchiv. Kommen viele Bilder auf einmal, werden einige ohne Analyse gespeichert; im Bildarchiv erneut
   analysieren.
 - Mit dem Schließen des Fensters wird die Kamera ausgeschaltet.
+
+#### Drahtlos einrichten und Fehler beheben
+
+Ein Kabel ist nicht nötig. Voraussetzungen ([Apple](https://support.apple.com/de-de/102546)): iPhone XR oder neuer mit
+iOS 16 oder neuer; gleicher Apple Account mit Zwei-Faktor-Authentifizierung; WLAN und Bluetooth auf beiden Geräten;
+*Einstellungen → Allgemein → AirPlay & Integration → Integrationskamera* an; das iPhone teilt keine
+Mobilfunkverbindung und der Mac keine Internetverbindung; der Mac nutzt weder AirPlay noch Sidecar. Das iPhone in der
+Nähe, gesperrt, stabil, mit der Rückkamera zu dir aufstellen, am besten im Querformat.
+
+Erscheint es nicht: zuerst im QuickTime Player nachsehen (*Neue Videoaufnahme*, Menü neben dem Aufnahmeknopf). Fehlt
+es auch dort, liegt die Ursache außerhalb von MacSnip. Voraussetzungen prüfen, Updates installieren, nach einem
+Neustart das iPhone einmal entsperren und wieder sperren, per Kabel verbinden und dem Mac vertrauen, iPhone oder Mac
+neu starten. Nach *Trennen* auf dem iPhone oder außerhalb der Bluetooth-Reichweite einmal per Kabel verbinden.
+
+MacSnip zeigt bei geöffnetem Fenster an, wenn die Kamera kein Bild liefert (Anruf, entsperrtes oder pausiertes
+iPhone), und verbindet neu. Verschwindet das iPhone, wird eine andere Kamera verwendet und genannt; kehrt es zurück,
+wird es wieder genutzt.
 
 ### Speichern
 

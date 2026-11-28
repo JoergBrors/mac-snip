@@ -19,6 +19,10 @@ screen captures, on the device, without an iOS companion app, on macOS 14 or new
 - **Still images:** `AVCapturePhotoOutput` at the largest size the active format reports, quality prioritized. If it
   is missing, fails or does not answer within 8 s, the latest video frame is used. The rotation angle comes from
   `AVCaptureDevice.RotationCoordinator`; the existing text-based orientation detection follows.
+- **Rejected settings:** AVFoundation raises Objective-C exceptions for settings it does not accept. Photo
+  dimensions are taken from the format that is active after the session started, settings never exceed what the output
+  allows, and a small Objective-C function (`MacSnipCatchException`, the only Objective-C code) turns an exception
+  into the video-frame fallback. Only the framework's message is logged.
 - **Pipeline:** orientation, `ScreenshotExporter` (clipboard, file), `LibraryService` (history, metadata file),
   preview and the analysis window with anonymization and export. Batch mode does not touch the clipboard, collects
   the pictures and exports their inventory together.

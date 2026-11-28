@@ -84,6 +84,8 @@ flowchart LR
 ```
 
 The session exists only while the camera window is open ([ADR 0019](adr/0019-camera-and-continuity-camera.md)).
+The model watches connection and picture flow, reconnects and switches cameras
+([ADR 0020](adr/0020-wireless-camera-resilience.md)).
 
 ## Delayed capture
 

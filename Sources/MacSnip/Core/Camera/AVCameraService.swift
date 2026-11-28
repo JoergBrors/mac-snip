@@ -13,6 +13,9 @@ final class AVCameraService: NSObject, CameraProviding, @unchecked Sendable {
     private var rotation: AVCaptureDevice.RotationCoordinator?
     private let lock = NSLock()
     private var frame: CVPixelBuffer?
+    private var frameTime = ContinuousClock.now
+    /// Older frames are not delivered: a lost wireless connection must not yield a past picture.
+    static let maximumFrameAge: Duration = .seconds(2)
     private var photoDelegate: PhotoDelegate?
     private var observers: [NSObjectProtocol] = []
     static let photoTimeout: Duration = .seconds(8)
@@ -71,6 +74,8 @@ final class AVCameraService: NSObject, CameraProviding, @unchecked Sendable {
     private func configure(_ deviceID: String) throws -> CameraCapabilities {
         guard let device = AVCaptureDevice(uniqueID: deviceID), device.isConnected else { throw CameraError.unavailable }
         let input = try AVCaptureDeviceInput(device: device)
+        if session.isRunning { session.stopRunning() }
+        lock.withLock { frame = nil } // nothing of the previous camera
         session.beginConfiguration()
         session.inputs.forEach(session.removeInput)
         session.outputs.forEach(session.removeOutput)
@@ -90,19 +95,21 @@ final class AVCameraService: NSObject, CameraProviding, @unchecked Sendable {
         session.commitConfiguration()
         guard hasPhoto || hasVideo else { throw CameraError.cannotConfigure }
 
-        var photoSize: CGSize?
-        if hasPhoto {
-            photoOutput.maxPhotoQualityPrioritization = .quality
-            if let largest = device.activeFormat.supportedMaxPhotoDimensions
-                .max(by: { Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height) }) {
-                photoOutput.maxPhotoDimensions = largest
-                photoSize = CGSize(width: Int(largest.width), height: Int(largest.height))
-            }
-        }
         rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
         applyRotation(to: videoOutput)
         session.startRunning()
         guard session.isRunning else { throw CameraError.cannotConfigure }
+        // Only now is the active format final; photo dimensions must be among the ones it supports.
+        var photoSize: CGSize?
+        if hasPhoto {
+            let largest = CameraSelection.largest(device.activeFormat.supportedMaxPhotoDimensions)
+            if let reason = MacSnipCatchException({
+                self.photoOutput.maxPhotoQualityPrioritization = .quality
+                if let largest { self.photoOutput.maxPhotoDimensions = largest }
+            }) { LoggingService.shared.framework("Camera photo configuration rejected", detail: reason) }
+            let used = largest ?? CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
+            photoSize = CGSize(width: Int(used.width), height: Int(used.height))
+        }
         let video = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
         return CameraCapabilities(photoSize: photoSize,
                                   videoSize: CGSize(width: Int(video.width), height: Int(video.height)))
@@ -119,16 +126,20 @@ final class AVCameraService: NSObject, CameraProviding, @unchecked Sendable {
         try await withCheckedThrowingContinuation { continuation in
             queue.async {
                 guard self.session.isRunning, self.session.outputs.contains(self.photoOutput),
-                      self.photoOutput.connection(with: .video) != nil else {
+                      let connection = self.photoOutput.connection(with: .video),
+                      connection.isActive, connection.isEnabled else { // otherwise the capture call raises
                     return continuation.resume(throwing: CameraError.noImage)
                 }
-                self.applyRotation(to: self.photoOutput)
                 let delegate = PhotoDelegate(continuation)
                 self.photoDelegate = delegate
-                let settings = AVCapturePhotoSettings()
-                settings.photoQualityPrioritization = .quality
-                settings.maxPhotoDimensions = self.photoOutput.maxPhotoDimensions
-                self.photoOutput.capturePhoto(with: settings, delegate: delegate)
+                if let reason = MacSnipCatchException({
+                    self.applyRotation(to: self.photoOutput)
+                    self.photoOutput.capturePhoto(with: self.photoSettings(), delegate: delegate)
+                }) {
+                    LoggingService.shared.framework("Camera photo capture rejected", detail: reason)
+                    delegate.finish(.failure(CameraError.noImage)) // the video frame is used instead
+                    return
+                }
                 // Some devices never answer: give up, so that the video frame can be used instead.
                 Task {
                     try? await Task.sleep(for: Self.photoTimeout)
@@ -138,11 +149,38 @@ final class AVCameraService: NSObject, CameraProviding, @unchecked Sendable {
         }
     }
 
+    /// Asks only for what the output currently allows; anything beyond that raises an exception.
+    private func photoSettings() -> AVCapturePhotoSettings {
+        let settings = AVCapturePhotoSettings()
+        settings.photoQualityPrioritization = photoOutput.maxPhotoQualityPrioritization
+        let wanted = photoOutput.maxPhotoDimensions
+        let supported = (session.inputs.first as? AVCaptureDeviceInput)?
+            .device.activeFormat.supportedMaxPhotoDimensions ?? []
+        if supported.contains(where: { $0.width == wanted.width && $0.height == wanted.height }) {
+            settings.maxPhotoDimensions = wanted
+        }
+        return settings
+    }
+
     func latestFrame() async -> CGImage? {
-        let buffer = lock.withLock { frame }
+        let buffer = freshFrame()
         guard let buffer else { return nil }
         let image = CIImage(cvPixelBuffer: buffer)
         return CIContext().createCGImage(image, from: image.extent)
+    }
+
+    private func freshFrame() -> CVPixelBuffer? {
+        lock.withLock { ContinuousClock.now - frameTime <= Self.maximumFrameAge ? frame : nil }
+    }
+
+    func isDelivering() async -> Bool {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                let device = (self.session.inputs.first as? AVCaptureDeviceInput)?.device
+                continuation.resume(returning: self.session.isRunning && device?.isConnected == true
+                    && device?.isSuspended == false && self.freshFrame() != nil)
+            }
+        }
     }
 
     func stop() async {
@@ -168,7 +206,10 @@ extension AVCameraService: AVCaptureVideoDataOutputSampleBufferDelegate {
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
                        from connection: AVCaptureConnection) {
         guard let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        lock.withLock { frame = buffer }
+        lock.withLock {
+            frame = buffer
+            frameTime = .now
+        }
     }
 }
 
