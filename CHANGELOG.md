@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.6.0 – 2026-11-29
+
+Release notes: [docs/releases/v1.6.0.md](docs/releases/v1.6.0.md). First publication of 1.4.0 and 1.5.0 as well.
+
+### Added
+
+- Camera window (⌃⌥K) for iPhone (Continuity Camera), built-in and USB cameras: live preview, connection
+  monitoring, still capture with video-frame fallback, delay, batch mode, optional live text and code reading.
+- Import of photos and document scans from iPhone and iPad.
+- Camera pictures use clipboard, files, history, analysis, inventory export and anonymization.
+
+### Changed
+
+- MacSnip asks for camera access when the camera window is opened; new entitlement
+  `com.apple.security.device.camera`.
+
 ## 1.5.0 – 2026-11-29
 
 Release notes: [docs/releases/v1.5.0.md](docs/releases/v1.5.0.md). Includes everything listed under 1.4.0, which was

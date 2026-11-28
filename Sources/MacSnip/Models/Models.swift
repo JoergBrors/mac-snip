@@ -4,6 +4,10 @@ import Foundation
 
 enum CaptureMode: String, Codable, CaseIterable, Sendable {
     case region, window, screen, allScreens, repeatLast
+    /// A picture from a camera or imported from a device; not a screen capture mode.
+    case camera
+
+    static let screenModes: [CaptureMode] = [.region, .window, .screen, .allScreens, .repeatLast]
 
     var titleKey: String { "mode.\(rawValue)" }
 }

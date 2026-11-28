@@ -50,7 +50,8 @@ environment; environment variables win. Identities are resolved to SHA-1 fingerp
 | `make sign` | Developer ID, Hardened Runtime, secure timestamp, nested code first |
 | tests | ad-hoc |
 
-The entitlements file is empty: no `get-task-allow` and no Hardened Runtime exceptions in releases.
+The only entitlement is `com.apple.security.device.camera`: no `get-task-allow` and no Hardened Runtime exceptions in
+releases. `signing-check` rejects any other key; `verify-release` requires the camera entitlement.
 
 ## Screen Recording permission and updates
 

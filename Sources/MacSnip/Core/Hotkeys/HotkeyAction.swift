@@ -3,7 +3,7 @@ import Foundation
 /// Every function that can be started with a global shortcut.
 enum HotkeyAction: String, CaseIterable, Codable, Sendable {
     case region, window, screen, allScreens, delayed, repeatLast, openLibrary, searchLibrary, extractText, captureAndAnalyze,
-         analyzeClipboard
+         analyzeClipboard, camera
 
     var titleKey: String { "hotkey.\(rawValue)" }
 
@@ -21,6 +21,7 @@ enum HotkeyAction: String, CaseIterable, Codable, Sendable {
         case .extractText: 31       // O
         case .captureAndAnalyze: 34 // I
         case .analyzeClipboard: 9   // V
+        case .camera: 40            // K
         }
         return Shortcut(keyCode: code, modifiers: Shortcut.control | Shortcut.option)
     }

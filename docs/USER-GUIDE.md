@@ -26,6 +26,7 @@ Start MacSnip; the scissors icon appears in the menu bar. Grant Screen Recording
 | ⌃⌥O | Extract text from the screen |
 | ⌃⌥I | Capture and analyze with AI |
 | ⌃⌥V | Analyze the image on the clipboard |
+| ⌃⌥K | Open the camera; take a picture |
 
 *Settings → Shortcuts* changes, disables or resets each one. A capture shortcut pressed during a capture cancels it.
 VoiceOver uses ⌃⌥ as its modifier: choose other combinations then. On PC keyboards check that ⌥ and ⌘ are not
@@ -71,6 +72,22 @@ images) writes CSV or JSON and asks whether identifiers are masked.
 **Anonymize:** *Save Anonymized Copy…* covers found faces, sensitive text, device identifiers and codes in black and offers to save or copy the
 result. Detection misses things: check the picture before sharing it. The original is not changed.
 
+### Camera and iPhone
+
+⌃⌥K (menu *Camera…*) opens the camera window; macOS asks for camera access the first time.
+
+- **iPhone as camera:** same Apple Account on both devices with two-factor authentication, Wi-Fi and Bluetooth on,
+  *Continuity Camera* enabled on the iPhone (iOS 16 or newer); keep it nearby, locked and still, or connect it by
+  cable. It then appears in the camera list together with built-in and USB cameras.
+- **Take a picture:** button, space bar or ⌃⌥K again. With a delay, a second press cancels. If still capture is not
+  possible, a video frame is used.
+- **Import from iPhone/iPad…:** choose *Take Photo* or *Scan Documents*; macOS runs the capture on the device.
+- **Live text and codes** shows what is currently readable; nothing is saved.
+- **Batch mode:** no preview and no clipboard; click a thumbnail to analyze it, *Export* writes the inventory of all
+  pictures. Removing a thumbnail only removes it from the batch, not saved files or history entries. When many
+  pictures arrive at once, some are stored without analysis; analyze them again in the history.
+- Closing the window switches the camera off.
+
 ### Saving
 
 Enable *Save to File* and pick a folder (default `~/Pictures/MacSnip`); OneDrive and iCloud Drive work like any
@@ -110,6 +127,7 @@ MacSnip starten; in der Menüleiste erscheint die Schere. Bildschirmaufnahme erl
 | ⌃⌥O | Text aus dem Bildschirm extrahieren |
 | ⌃⌥I | Aufnehmen und mit KI analysieren |
 | ⌃⌥V | Bild aus der Zwischenablage analysieren |
+| ⌃⌥K | Kamera öffnen; Bild aufnehmen |
 
 Unter *Einstellungen → Kurzbefehle* lässt sich jedes ändern, abschalten oder zurücksetzen. Ein Aufnahme-Kürzel
 während einer Aufnahme bricht sie ab. VoiceOver nutzt ⌃⌥ als Steuertasten: dann andere Kombinationen wählen. Bei
@@ -158,6 +176,24 @@ alle gefilterten Bilder) schreibt CSV oder JSON und fragt, ob Kennungen maskiert
 Codes schwarz ab und
 bietet Sichern oder Kopieren an. Die Erkennung übersieht Dinge: Bild vor der Weitergabe prüfen. Das Original bleibt
 unverändert.
+
+### Kamera und iPhone
+
+⌃⌥K (Menü *Kamera…*) öffnet das Kamerafenster; beim ersten Mal fragt macOS nach dem Kamerazugriff.
+
+- **iPhone als Kamera:** gleicher Apple Account mit Zwei-Faktor-Authentifizierung auf beiden Geräten, WLAN und
+  Bluetooth an, *Integrationskamera* auf dem iPhone aktiviert (iOS 16 oder neuer); in der Nähe, gesperrt und ruhig
+  halten oder per Kabel verbinden. Es erscheint dann neben eingebauten und USB-Kameras in der Liste.
+- **Aufnehmen:** Knopf, Leertaste oder erneut ⌃⌥K. Bei Verzögerung bricht ein zweiter Druck ab. Ist keine
+  Fotoaufnahme möglich, wird ein Videobild verwendet.
+- **Von iPhone/iPad importieren…:** *Foto aufnehmen* oder *Dokumente scannen* wählen; macOS führt die Aufnahme auf
+  dem Gerät aus.
+- **Live Text und Codes** zeigt das gerade Lesbare; nichts wird gespeichert.
+- **Serienmodus:** keine Vorschau, keine Zwischenablage; ein Klick auf ein Vorschaubild analysiert es, *Exportieren*
+  schreibt das Inventar aller Bilder. Entfernen löscht nur aus der Serie, nicht gespeicherte Dateien oder Einträge im
+  Bildarchiv. Kommen viele Bilder auf einmal, werden einige ohne Analyse gespeichert; im Bildarchiv erneut
+  analysieren.
+- Mit dem Schließen des Fensters wird die Kamera ausgeschaltet.
 
 ### Speichern
 

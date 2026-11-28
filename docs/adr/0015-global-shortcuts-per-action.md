@@ -46,3 +46,6 @@ One shortcut and a chooser (slower); ⌃⌥⌘ combinations (safer, awkward).
 ## Consequences
 
 MacSnip takes eleven combinations while running. Users with conflicts disable or change them.
+
+Update 2026-11-29: a twelfth action, camera (⌃⌥K, [ADR 0019](0019-camera-and-continuity-camera.md)). On the development Mac
+it was not an enabled system shortcut, typed no character and could be registered.

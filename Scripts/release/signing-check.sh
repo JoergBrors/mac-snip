@@ -30,9 +30,11 @@ echo "Signing configuration"
 check "development" "Apple Development" "$APPLE_DEVELOPMENT_TEAM_ID" "$APPLE_DEVELOPMENT_IDENTITY" 0
 check "distribution" "Developer ID Application" "$APPLE_DISTRIBUTION_TEAM_ID" "$APPLE_DISTRIBUTION_IDENTITY" 1
 check "installer" "Developer ID Installer" "$APPLE_DISTRIBUTION_TEAM_ID" "${APPLE_INSTALLER_IDENTITY:-}" 0
-if grep -Eq '<key>(get-task-allow|com\.apple\.security\.)' "$ROOT/MacSnip.entitlements"; then
-  report FAILED "MacSnip.entitlements contains development or runtime exceptions"; fail=1
-else report ok "entitlements: no get-task-allow, no Hardened Runtime exceptions"; fi
+# Allowed: the camera resource entitlement (needed with the Hardened Runtime). Everything else is rejected.
+unexpected="$(grep -Eo '<key>[^<]+</key>' "$ROOT/MacSnip.entitlements" | grep -v '<key>com.apple.security.device.camera</key>' || true)"
+if [ -n "$unexpected" ]; then
+  report FAILED "unexpected entitlements: $unexpected"; fail=1
+else report ok "entitlements: camera only; no get-task-allow, no Hardened Runtime exceptions"; fi
 if notary_check; then report ok "notarization credentials accepted"
 else report MISSING "notarization profile '$APPLE_NOTARY_PROFILE' (needed for notarize and release)"; notary_help; fi
 [ "$fail" = 0 ] || die "signing check failed"

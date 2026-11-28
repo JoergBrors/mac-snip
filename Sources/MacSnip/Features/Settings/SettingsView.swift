@@ -95,7 +95,7 @@ private struct CaptureTab: View {
         Form {
             Section {
                 Picker(L10n.t("settings.defaultMode"), selection: $model.settings.defaultMode) {
-                    ForEach(CaptureMode.allCases, id: \.self) { Text(L10n.t($0.titleKey)).tag($0) }
+                    ForEach(CaptureMode.screenModes, id: \.self) { Text(L10n.t($0.titleKey)).tag($0) }
                 }
                 Picker(L10n.t("settings.delay"), selection: $model.settings.delaySeconds) {
                     ForEach(CaptureDelay.presets, id: \.self) { Text(delayTitle($0)).tag($0) }

@@ -251,6 +251,8 @@ final class CaptureCoordinator {
         let s = settings.settings
         let displays = geometry.displays()
         switch mode {
+        case .camera: // cameras are handled by the camera window, never by the screen capture pipeline
+            throw CaptureError.captureFailed("camera")
         case .region:
             try set(.selectingRegion)
             guard let rect = await regionSelector.selectRegion() else { throw CancellationError() }

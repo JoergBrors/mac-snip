@@ -9,6 +9,24 @@ Current results are recorded in [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STA
 Press each of ⌃⌥W, E, R, A, T, D, H, F, O, I, V in another application and confirm the function
 (table in the [user guide](USER-GUIDE.md#shortcuts)); change one, disable one, and provoke a conflict.
 
+## Camera: tests with real devices
+
+Automated tests (`CameraTests`) use a mock camera and generated images; they never open a camera. The following need
+hardware and a person. **None has been performed yet.**
+
+| # | Check | Result |
+| --- | --- | --- |
+| C1 | First ⌃⌥K asks for camera access; denying shows the settings hint | open |
+| C2 | iPhone appears wirelessly and by cable; disconnecting switches cameras; reconnecting is detected | open |
+| C3 | Preview and picture orientation with the iPhone upright and sideways | open |
+| C4 | Still picture reaches the shown size; clipboard, file, history and analysis | open |
+| C5 | Built-in and USB camera, including the video-frame fallback | open |
+| C6 | Delayed capture and cancel; batch mode and inventory export | open |
+| C7 | *Take Photo* and *Scan Documents* from iPhone and iPad (menu appears, multi-page scan) | open |
+| C8 | Live reading of a label with barcode and QR code | open |
+| C9 | Camera indicator goes off when the window closes or MacSnip quits | open |
+| C10 | The notarized release build can use the camera | open |
+
 ## Checklist
 
 | Command | Runs | Needs |

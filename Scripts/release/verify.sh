@@ -54,6 +54,7 @@ ENT="$(codesign --display --entitlements - "$APP_IN" 2>/dev/null || true)"
 { echo "### Entitlements"; echo "${ENT:-(none)}"; } >>"$LOG"
 no_dev_entitlements() { [ -d "$APP_IN" ] && ! has_line "$ENT" "get-task-allow|com\.apple\.security\.cs\."; }
 check "No development or exception entitlements" no_dev_entitlements
+check "Camera entitlement present" has_line "$ENT" "com\.apple\.security\.device\.camera"
 check "Stapled notarization ticket (DMG)" xcrun stapler validate "$DMG"
 check "Stapled notarization ticket (app)" xcrun stapler validate "$APP_IN"
 check "Gatekeeper accepts DMG" spctl --assess --type open --context context:primary-signature --verbose=4 "$DMG"

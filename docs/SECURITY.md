@@ -32,6 +32,16 @@
   text; the ZIP package and *with recognized text* do.
 - Opening, dragging or sharing an unsaved image writes a temporary PNG, removed at the next start of MacSnip.
 - Files are written without overwriting existing ones. Filename templates are sanitized against path traversal.
-- Not sandboxed. Release builds enable the Hardened Runtime without additional entitlements.
+- Not sandboxed. Release builds enable the Hardened Runtime with one entitlement, `com.apple.security.device.camera`.
+
+## Camera
+
+- Activated only by opening the camera window; released when it closes. No audio, no video recording.
+- Live reading keeps recognized text in memory only and logs nothing of it.
+- Pictures are processed on the device and follow your clipboard, file and history settings. Saved files are
+  re-encoded and carry no camera EXIF or location data; metadata read from the original may appear in the analysis,
+  the history and `.metadaten.json`.
+- Anonymization is optional and manual: pictures are stored as taken.
+- Continuity Camera is an Apple connection between your own devices; MacSnip itself opens no network connection.
 - Clipboard content is readable by other apps and may be synced by Universal Clipboard.
 - Signing credentials come only from the environment, Keychain or GitHub Secrets.

@@ -30,6 +30,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var overlayOpacity = 0.35
     var borderColorHex = "#0A84FF"
     var rememberLastRegion = true
+    var cameraID: String?
+    var cameraBatchMode = false
 
     // Output
     var copyToClipboard = true
@@ -69,6 +71,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         s.historyRetentionDays = min(max(s.historyRetentionDays, 1), 3650)
         s.sequenceCounter = max(s.sequenceCounter, 0)
         if !s.shortcut.isValid { s.shortcut = .defaultShortcut }
+        if s.defaultMode == .camera { s.defaultMode = .region }
         s.extraShortcuts = s.extraShortcuts.filter { HotkeyAction(rawValue: $0.key) != nil && $0.value.isValid }
         if s.filenameTemplate.trimmingCharacters(in: .whitespaces).isEmpty {
             s.filenameTemplate = AppSettings.defaultFilenameTemplate
@@ -96,7 +99,7 @@ enum RGBHex {
 /// Decodes stored settings tolerantly: unknown keys are ignored, missing keys take defaults,
 /// keys with the wrong type are dropped individually, and values are clamped afterwards.
 enum SettingsMigrator {
-    private static let optionalKeys: Set<String> = ["saveDirectoryPath"]
+    private static let optionalKeys: Set<String> = ["saveDirectoryPath", "cameraID"]
 
     static func decode(_ data: Data) -> AppSettings {
         guard var stored = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {

@@ -68,6 +68,23 @@ flowchart LR
 Code: `Core/Analysis/Advanced`. Metadata is read from the original bytes, because history copies are re-encoded.
 See [ADR 0017](adr/0017-advanced-on-device-analysis.md).
 
+## Camera
+
+```mermaid
+flowchart LR
+  Window[CameraView] --> Model[CameraSessionModel]
+  Model --> Provider[CameraProviding: AVCameraService]
+  Provider -->|photo, else video frame| Model
+  Menu[Import from iPhone/iPad] --> Import[DeviceImport]
+  Model --> Handle[AppCoordinator: orientation]
+  Import --> Handle
+  Handle --> Export[ScreenshotExporter]
+  Handle --> Library[LibraryService]
+  Handle --> Analysis[Analysis window]
+```
+
+The session exists only while the camera window is open ([ADR 0019](adr/0019-camera-and-continuity-camera.md)).
+
 ## Delayed capture
 
 ```mermaid

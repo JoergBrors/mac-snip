@@ -28,7 +28,9 @@ dmg | notarize | verify-release | release`. `make publish` only with the user's 
 - Never log screenshot, clipboard or recognized contents; never store image data in UserDefaults.
 - Images are retained only in the opt-in library (ADR 0012), never above 5 % of the disk; clipboard recording has
   its own switch. Analysis stays on the device (no Private Cloud Compute). Text found in images is untrusted data.
-- No Accessibility, Full Disk Access, camera, microphone or admin rights. Never modify TCC.
+- No Accessibility, Full Disk Access, microphone or admin rights. Never modify TCC.
+- Camera (ADR 0019): activated only by explicit user action, permission requested only then, released when the camera
+  window closes. Live recognition stores nothing. The only entitlement is `com.apple.security.device.camera`.
 
 ## Conventions
 

@@ -19,6 +19,11 @@ final class AppCoordinator {
     private var browserModel: LibraryBrowserModel?
     private var analysisWindow: NSWindow?
     private let analysisModel = AnalysisModel()
+    private var cameraWindow: NSWindow?
+    private var cameraModel: CameraSessionModel?
+    private var cameraCloseObserver: NSObjectProtocol?
+    private let exporter: ScreenshotExporter
+    private let bookmarks: BookmarkService
     private var aboutWindow: NSWindow?
     private var cancellables: Set<AnyCancellable> = []
     private let notifications = NotificationService()
@@ -44,6 +49,8 @@ final class AppCoordinator {
         let geometry = self.geometry
         let provider: () -> AppSettings = { settingsModel.settings }
         let exporter = ScreenshotExporter(clipboard: clipboard, storage: FileStorageService(), encoder: encoder)
+        self.exporter = exporter
+        self.bookmarks = bookmarks
         librarian = LibraryService(library: library, metadata: MetadataFileWriter(),
                                    analyzer: OnDeviceImageAnalyzer(), settings: provider)
         capture = CaptureCoordinator(
@@ -75,6 +82,7 @@ final class AppCoordinator {
 
     func stop() {
         clipboardMonitor?.setEnabled(false)
+        if let camera = cameraModel { Task { await camera.close() } }
         capture.cancel()
         hotkey.unregisterAll()
         hotkeyBackend.shutdown()
@@ -166,10 +174,119 @@ final class AppCoordinator {
         case .extractText: capture.toggle(mode: .region, purpose: .extractText)
         case .captureAndAnalyze: capture.toggle(mode: .region, purpose: .analyze)
         case .analyzeClipboard: analyzeClipboard()
+        case .camera: openCameraOrCapture()
         case .openLibrary: showBrowser()
         case .searchLibrary:
             showBrowser()
             browserModel?.focusSearch()
+        }
+    }
+
+    // MARK: Camera
+
+    /// The shortcut opens the camera window; while it is open, it takes the picture.
+    private func openCameraOrCapture() {
+        if let model = cameraModel, cameraWindow?.isVisible == true {
+            NSApp.activate()
+            cameraWindow?.makeKeyAndOrderFront(nil)
+            model.trigger()
+            return
+        }
+        let service = AVCameraService()
+        let model = CameraSessionModel(
+            provider: service, remembered: { [weak self] in self?.settings.settings.cameraID },
+            remember: { [weak self] in self?.settings.settings.cameraID = $0 })
+        model.batchMode = settings.settings.cameraBatchMode
+        model.delaySeconds = CaptureDelay.isPreset(settings.settings.delaySeconds) ? settings.settings.delaySeconds : 0
+        model.process = { [weak self] shot, batch in
+            self?.settings.settings.cameraBatchMode = batch
+            return await self?.handle(shot.box, source: .camera, batch: batch, usedVideoFrame: shot.usedVideoFrame)
+        }
+        let view = CameraView(
+            model: model, session: service.session,
+            onImport: { [weak self] images in self?.imported(images) },
+            analyze: { [weak self] shot in self?.showAnalysis(of: shot.box) },
+            export: { [weak self] shots in self?.exportInventory(of: shots) },
+            openPrivacySettings: {
+                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
+                    NSWorkspace.shared.open(url)
+                }
+            })
+        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        window.styleMask = [.titled, .closable, .resizable]
+        window.title = L10n.t("camera.title")
+        window.setContentSize(NSSize(width: 760, height: 620))
+        window.isReleasedWhenClosed = false
+        window.center()
+        cameraWindow = window
+        cameraModel = model
+        // Closing the window releases the camera.
+        cameraCloseObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.closeCamera() }
+        }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        Task { await model.open() }
+    }
+
+    private func closeCamera() {
+        if let cameraCloseObserver { NotificationCenter.default.removeObserver(cameraCloseObserver) }
+        cameraCloseObserver = nil
+        let model = cameraModel
+        cameraModel = nil
+        cameraWindow?.contentViewController = nil
+        cameraWindow = nil
+        Task { await model?.close() }
+    }
+
+    private func imported(_ images: [ImageBox]) {
+        let batch = images.count > 1 || cameraModel?.batchMode == true
+        Task {
+            for image in images {
+                _ = await handle(image, source: .deviceImport, batch: batch, usedVideoFrame: false)
+            }
+        }
+    }
+
+    /// The common path of camera and imported pictures: upright, export, history, preview and analysis.
+    private func handle(_ box: ImageBox, source: ImageSource, batch: Bool, usedVideoFrame: Bool) async -> URL? {
+        var current = settings.settings
+        if batch { current.copyToClipboard = false } // a series must not overwrite the clipboard again and again
+        let turn = current.enabledFeatures.contains(.orientation)
+        let upright = await Task.detached(priority: .userInitiated) { () -> ImageBox in
+            let turns = turn ? Orientation.detect(box.image) : 0
+            guard turns != 0, let image = Orientation.rotated(box.image, turns: turns) else { return box }
+            return ImageBox(image: image, metadata: box.metadata)
+        }.value
+        let shot = CapturedImage(image: upright.image, mode: .camera, displayID: 0, date: Date())
+        let outcome = await exporter.export(shot, settings: current,
+                                            directory: bookmarks.selectedFolder() ?? StoragePaths.defaultDirectory,
+                                            sequence: settings.nextSequence())
+        librarian.record(upright, source: source, mode: .camera, savedURL: outcome.savedURL, date: shot.date)
+        if let error = outcome.saveError ?? outcome.clipboardError { presentError(error) }
+        if !batch {
+            if current.showPreview {
+                preview.show(image: upright.image, fileURL: outcome.savedURL, seconds: current.previewSeconds)
+            }
+            if current.analyzeContent { showAnalysis(of: upright) }
+        }
+        if usedVideoFrame { LoggingService.shared.info("Camera used a video frame") }
+        return outcome.savedURL
+    }
+
+    private func exportInventory(of shots: [CameraShot]) {
+        Task {
+            var items: [ArchivedImage] = []
+            for shot in shots {
+                let analysis = await librarian.analysis(for: shot.box)
+                items.append(ArchivedImage(
+                    id: shot.id, date: analysis.analyzedAt, source: .camera, mode: .camera, width: shot.box.image.width,
+                    height: shot.box.image.height, imageFile: "", thumbnailFile: "", byteSize: 0, contentHash: "",
+                    savedPath: shot.savedURL?.path, analysis: analysis))
+            }
+            InventoryExporter.run(items)
         }
     }
 

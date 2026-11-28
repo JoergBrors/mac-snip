@@ -86,7 +86,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(entry(L10n.t("menu.captureWindow"), .window) { [actions] in actions.capture(.window) })
         menu.addItem(entry(L10n.t("menu.captureScreen"), .screen) { [actions] in actions.capture(.screen) })
         menu.addItem(entry(L10n.t("menu.captureAllScreens"), .allScreens) { [actions] in actions.capture(.allScreens) })
-        for action in [HotkeyAction.delayed, .repeatLast, .extractText, .captureAndAnalyze, .analyzeClipboard] {
+        for action in [HotkeyAction.delayed, .repeatLast, .extractText, .captureAndAnalyze, .analyzeClipboard, .camera] {
             menu.addItem(entry(L10n.t(action.titleKey), action,
                                enabled: action != .repeatLast || model.lastCapture != nil) { [actions] in
                 actions.perform(action)

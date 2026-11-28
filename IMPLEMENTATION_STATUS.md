@@ -1,6 +1,15 @@
-# Implementation status (2026-11-28)
+# Implementation status (2026-11-29)
 
-Latest published release: **1.3.0**. Version **1.5.0** is prepared locally (including the unpublished 1.4.0): not pushed, not tagged, not published.
+Latest published release: **1.3.0**. Version **1.6.0** is prepared locally (including the unpublished 1.4.0 and 1.5.0): not pushed, not tagged, not published.
+
+## 1.6.0: camera and Continuity Camera
+
+- Implemented per [ADR 0019](docs/adr/0019-camera-and-continuity-camera.md).
+- `make check`: 196 tests, with 7 tests skipped and 0 failures. Camera tests use a mock camera, generated PDFs and a private pasteboard.
+- Earlier check on this Mac: one external camera listed, no iPhone visible, camera permission not yet requested.
+- **Not verified:** no camera has been opened by this code. Preview, still capture, video fallback, rotation, live
+  reading, the device import menu (including whether macOS fills it for a menu bar app), any iPhone or iPad, the
+  release build's camera access, macOS 14 to 26, CI. See the checks C1 to C10 in [docs/TESTING.md](docs/TESTING.md).
 
 ## 1.5.0: orientation, codes, hardware inventory
 

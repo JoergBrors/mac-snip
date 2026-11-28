@@ -14,3 +14,5 @@ stored as a security-scoped bookmark to ease a later change.
 ## Consequences
 
 App Store distribution would need sandboxing and verification of every file and capture path.
+
+Update 2026-11-29: [ADR 0019](0019-camera-and-continuity-camera.md) adds the camera entitlement; the app remains unsandboxed.
