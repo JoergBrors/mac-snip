@@ -1,6 +1,10 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
-## Latest change: separate Debug identity
+## Latest change: default shortcut ⌃⌥W
+
+Settings schema 3. `make test`: 68 tests, with 0 failures. The installed release app does not contain this change yet. Older sections mention ⌥Q or ⌥W.
+
+## Separate Debug identity
 
 Debug builds are now “MacSnip Debug” (`app.macsnip.MacSnip.debug`); `make install` asks before replacing a
 Developer ID build. The stale release permission entry was reset; the user confirmed that the Screen Recording permission now
@@ -115,7 +119,7 @@ A test found one defect that was fixed: the saved folder path was dropped when s
 - MacSnip's own windows are always excluded, so it cannot capture its settings window.
 - The delayed-capture frame stays where the window was selected, even if that window moves. With delay
   before selection no frame is shown, because no area is chosen yet.
-- Escape cancels a countdown only if the countdown panel has keyboard focus; use ⌥W or the menu.
+- Escape cancels a countdown only if the countdown panel has keyboard focus; use ⌃⌥W or the menu.
 - The selection overlay takes focus, so menus already open may close. Open them during the delay.
 - Gaps between displays are transparent (black in JPEG); composed images are 8 bits per channel.
 - Without a delay, capture waits 150 ms for the overlay to disappear.

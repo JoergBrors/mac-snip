@@ -43,14 +43,24 @@ final class SettingsAndHistoryTests: XCTestCase {
         XCTAssertEqual(s.schemaVersion, AppSettings.currentSchemaVersion)
     }
 
-    func testMigrationMovesOldDefaultShortcutOnly() {
-        let old = SettingsMigrator.decode(Data(#"{"schemaVersion":1,"shortcut":{"keyCode":12,"modifiers":2048}}"#.utf8))
-        XCTAssertEqual(old.shortcut, .defaultShortcut)
-        let custom = SettingsMigrator.decode(Data(#"{"schemaVersion":1,"shortcut":{"keyCode":12,"modifiers":256}}"#.utf8))
-        XCTAssertEqual(custom.shortcut, Shortcut(keyCode: 12, modifiers: Shortcut.command))
-        // A user who picks Option+Q again after the migration keeps it.
-        let chosen = SettingsMigrator.decode(Data(#"{"schemaVersion":2,"shortcut":{"keyCode":12,"modifiers":2048}}"#.utf8))
-        XCTAssertEqual(chosen.shortcut, Shortcut(keyCode: 12, modifiers: Shortcut.option))
+    private func migrated(version: Int, key: Int, modifiers: UInt32) -> Shortcut {
+        let json = #"{"schemaVersion":\#(version),"shortcut":{"keyCode":\#(key),"modifiers":\#(modifiers)}}"#
+        return SettingsMigrator.decode(Data(json.utf8)).shortcut
+    }
+
+    func testFormerDefaultShortcutsAreReplaced() {
+        XCTAssertEqual(migrated(version: 1, key: 12, modifiers: Shortcut.option), .defaultShortcut)
+        XCTAssertEqual(migrated(version: 2, key: 13, modifiers: Shortcut.option), .defaultShortcut)
+    }
+
+    func testChosenShortcutsAreKept() {
+        XCTAssertEqual(migrated(version: 1, key: 12, modifiers: Shortcut.command),
+                       Shortcut(keyCode: 12, modifiers: Shortcut.command))
+        // Option+Q in version 2 and Option+W in version 3 were deliberate choices.
+        XCTAssertEqual(migrated(version: 2, key: 12, modifiers: Shortcut.option),
+                       Shortcut(keyCode: 12, modifiers: Shortcut.option))
+        XCTAssertEqual(migrated(version: 3, key: 13, modifiers: Shortcut.option),
+                       Shortcut(keyCode: 13, modifiers: Shortcut.option))
     }
 
     func testWrongTypesAndEnumsFallBackIndividually() {

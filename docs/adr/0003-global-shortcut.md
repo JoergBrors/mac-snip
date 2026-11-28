@@ -1,6 +1,14 @@
-# ADR 0003: Global shortcut with Carbon, default Option+W
+# ADR 0003: Global shortcut with Carbon, default Control+Option+W
 
-Status: accepted (2026-11-28); default changed from Option+Q to Option+W the same day
+Status: accepted (2026-11-28); amended the same day
+
+## Amendment: default Control+Option+W
+
+The default is now ⌃⌥W (previously ⌥Q, then ⌥W). Option-only combinations take away characters (⌥W types ∑ on
+a German layout); ⌘W would break closing windows. ⌃⌥W was not among the enabled macOS system hotkeys of the
+development Mac and types no character. Limits: shortcuts of other apps cannot be checked completely, and
+VoiceOver uses ⌃⌥. Settings schema 3 replaces a stored former default only. The text below describes the
+earlier default.
 
 ## Context
 

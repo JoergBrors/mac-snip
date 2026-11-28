@@ -3,8 +3,8 @@ import XCTest
 
 @MainActor
 final class HotkeyTests: XCTestCase {
-    func testDefaultIsOptionW() {
-        XCTAssertEqual(Shortcut.defaultShortcut.displayString, "⌥W")
+    func testDefaultIsControlOptionW() {
+        XCTAssertEqual(Shortcut.defaultShortcut.displayString, "⌃⌥W")
         XCTAssertTrue(Shortcut.defaultShortcut.isValid)
         XCTAssertFalse(Shortcut(keyCode: 12, modifiers: Shortcut.shift).isValid)
     }

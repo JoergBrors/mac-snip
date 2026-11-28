@@ -10,9 +10,9 @@ Install with `make install`, grant permission, then record results here.
 
 | # | Check | Result |
 | --- | --- | --- |
-| 1 | ⌥W capture while Safari is active | not run |
-| 2 | ⌥W capture while VS Code is active | not run |
-| 3 | ⌥W capture while Microsoft Teams is active | not run |
+| 1 | ⌃⌥W capture while Safari is active | not run |
+| 2 | ⌃⌥W capture while VS Code is active | not run |
+| 3 | ⌃⌥W capture while Microsoft Teams is active | not run |
 | 4 | Paste into Microsoft Word | not run |
 | 5 | Paste into Microsoft Outlook | not run |
 | 6 | Context menu with 5 s delay | not run |
@@ -23,7 +23,7 @@ Install with `make install`, grant permission, then record results here.
 | 11 | Capture across two monitors | not run |
 | 12 | Retina plus non-Retina displays | not run |
 | 13 | Escape cancels selection | not run |
-| 14 | Cancel during countdown (menu and ⌥W) | not run |
+| 14 | Cancel during countdown (menu and ⌃⌥W) | not run |
 | 15 | Change screenshot folder | not run |
 | 16 | Settings persist after restart | not run |
 | 17 | Disconnect target monitor during countdown | not run |

@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | [0001](0001-native-swift-and-xcodegen.md) | Native Swift app, generated Xcode project | accepted  |
 | [0002](0002-screencapturekit-and-coordinates.md) | ScreenCaptureKit and a single coordinate convention | accepted  |
-| [0003](0003-global-shortcut.md) | Global shortcut with Carbon, default Option+W | accepted  |
+| [0003](0003-global-shortcut.md) | Global shortcut with Carbon, default Control+Option+W | accepted  |
 | [0004](0004-delayed-capture.md) | Capture after the countdown, with a visible frame | accepted  |
 | [0005](0005-settings-storage-history.md) | Local storage for settings, files and history | accepted  |
 | [0006](0006-no-app-sandbox.md) | No App Sandbox, Hardened Runtime for releases | accepted  |

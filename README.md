@@ -1,6 +1,6 @@
 # MacSnip
 
-A lightweight, native macOS screenshot tool for the menu bar. Press **⌥W**, drag a region, paste with **⌘V**.
+A lightweight, native macOS screenshot tool for the menu bar. Press **⌃⌥W**, drag a region, paste with **⌘V**.
 
 - Region, window, screen, all-screens and repeat-last capture (ScreenCaptureKit)
 - Delayed capture (0–60 s) that starts after the selection, so menus and tooltips can be captured

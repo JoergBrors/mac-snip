@@ -1,7 +1,7 @@
 import Foundation
 
 /// A keyboard shortcut expressed with a hardware key code and Carbon modifier flags.
-/// Key codes are physical positions, so Option+W is the same key on US and German layouts.
+/// Key codes are physical positions, so Control+Option+W is the same key on US and German layouts.
 struct Shortcut: Codable, Equatable, Sendable {
     var keyCode: UInt32
     var modifiers: UInt32
@@ -14,7 +14,7 @@ struct Shortcut: Codable, Equatable, Sendable {
     static let modifierMask: UInt32 = command | shift | option | control
 
     /// kVK_ANSI_W
-    static let defaultShortcut = Shortcut(keyCode: 13, modifiers: option)
+    static let defaultShortcut = Shortcut(keyCode: 13, modifiers: control | option)
 
     /// A global shortcut needs at least one of command/option/control.
     var isValid: Bool {
