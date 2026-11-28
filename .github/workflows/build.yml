@@ -34,13 +34,25 @@ jobs:
         run: |
           make bootstrap
           make generate
-      - name: Test (unit and integration; no screen recording permission needed)
-        run: make test
+      - name: Test and checklist (no screen recording permission needed)
+        run: make check
+      - name: Checklist summary
+        if: always()
+        run: |
+          [ ! -f build.noindex/CHECKLIST-REPORT.md ] || cat build.noindex/CHECKLIST-REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - name: Static analysis
         run: |
           xcodebuild -project MacSnip.xcodeproj -scheme MacSnip -derivedDataPath build.noindex/analyze \
             -destination 'generic/platform=macOS' \
             CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= analyze # no certificate on CI
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: checklist
+          if-no-files-found: ignore
+          path: |
+            build.noindex/CHECKLIST-REPORT.md
+            build.noindex/screenshots
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

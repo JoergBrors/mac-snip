@@ -27,5 +27,6 @@ dmg | notarize | verify-release | release`. `make publish` only with the user's 
   `currentSchemaVersion` and add a migration step.
 - Tests must not need Screen Recording permission. Never report tests or signing results that were not produced.
 - Keep `IMPLEMENTATION_STATUS.md` current.
+- Checklist items live in `Scripts/checklist.py`; renaming a mapped test requires updating it (`make check`).
 - Record architectural decisions in `docs/adr/`.
 - Releases come only from `vX.Y.Z` tags (`docs/RELEASE.md`). Never push a tag without being asked.

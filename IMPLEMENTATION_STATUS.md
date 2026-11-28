@@ -1,6 +1,17 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
-## Latest change: default shortcut ⌃⌥W
+## Latest change: automated checklist and screenshots
+
+- `make check`: 82 tests, 7 live checks skipped, 0 failures; 9 interface screenshots, reviewed once (the selected
+  settings tab label is invisible in the offscreen rendering).
+- `make check-live`, after granting Screen Recording to MacSnip Debug: first run 1 failure (check 8, a foreign
+  macOS dialog covered part of the test window; the selection overlay was not in the image); second run 82 tests,
+  0 failures, checklist items 6 to 12 and 21 passed.
+- Live checks use coloured test windows and a simulated mouse; real menus, tooltips and third-party apps remain
+  manual. A foreign window or dialog over the test area makes them fail.
+- The changed CI workflow had not run when this was written.
+
+## Default shortcut ⌃⌥W
 
 Settings schema 3. `make test`: 68 tests, with 0 failures. The installed release app does not contain this change yet. Older sections mention ⌥Q or ⌥W.
 
@@ -104,8 +115,7 @@ A test found one defect that was fixed: the saved folder path was dropped when s
 
 ## Pending
 
-- Manual checklist in [docs/TESTING.md](docs/TESTING.md): all items **not run**. No real screenshot has been
-  taken, because Screen Recording permission has to be granted interactively.
+- Manual column of the checklist in [docs/TESTING.md](docs/TESTING.md): not filled in.
 - Performance of overlay appearance, capture latency and repeated-capture memory use: not measured.
 - Annotation editor (optional): not implemented.
 - Linux Swift tests (optional): not implemented.

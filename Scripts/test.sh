@@ -9,6 +9,8 @@ mkdir -p "$BUILD_DIR"
 RESULT="$BUILD_DIR/TestResults-$SCHEME.xcresult"
 LOG="$BUILD_DIR/test-$SCHEME.log"
 rm -rf "$RESULT"
+export TEST_RUNNER_MACSNIP_SCREENSHOTS="$BUILD_DIR/screenshots"
+rm -rf "${BUILD_DIR:?}/screenshots"
 status=0
 xcodebuild -project "$APP_NAME.xcodeproj" -scheme "$SCHEME" -derivedDataPath "$BUILD_DIR" \
   -destination "platform=macOS,arch=$(uname -m)" -resultBundlePath "$RESULT" \

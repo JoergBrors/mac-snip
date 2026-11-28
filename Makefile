@@ -1,5 +1,5 @@
 .PHONY: bootstrap generate build build-debug build-release run test uitest install doctor signing-check sign dmg pkg \
-	notarize verify-release release publish validate docker-check clean
+	notarize verify-release release publish validate docker-check clean check check-live
 
 bootstrap: ; @Scripts/bootstrap.sh
 generate: ; @Scripts/generate-project.sh
@@ -15,6 +15,9 @@ run: build-debug
 	open "build.noindex/Build/Products/Debug/MacSnip Debug.app"
 test: ; @Scripts/test.sh unit
 uitest: ; @Scripts/test.sh ui
+# Automated checklist (docs/TESTING.md). UPDATE_DOC=1 writes the results into the document.
+check: ; @Scripts/check.sh $(if $(UPDATE_DOC),--update-doc)
+check-live: ; @Scripts/check.sh --live $(if $(UPDATE_DOC),--update-doc)
 install: build-release
 	@Scripts/install.sh
 

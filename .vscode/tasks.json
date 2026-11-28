@@ -124,6 +124,18 @@
       "type": "shell",
       "command": "make publish",
       "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Checklist",
+      "type": "shell",
+      "command": "make check",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Checklist (live capture)",
+      "type": "shell",
+      "command": "make check-live",
+      "problemMatcher": []
     }
   ]
 }

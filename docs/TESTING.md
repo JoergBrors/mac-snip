@@ -4,31 +4,53 @@
 permission. `make uitest` runs the GUI launch test on a logged-in Mac (not part of CI).
 Current results are recorded in [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md).
 
-## Manual integration checklist
+## Checklist
 
-Install with `make install`, grant permission, then record results here.
-
-| # | Check | Result |
+| Command | Runs | Needs |
 | --- | --- | --- |
-| 1 | ⌃⌥W capture while Safari is active | not run |
-| 2 | ⌃⌥W capture while VS Code is active | not run |
-| 3 | ⌃⌥W capture while Microsoft Teams is active | not run |
-| 4 | Paste into Microsoft Word | not run |
-| 5 | Paste into Microsoft Outlook | not run |
-| 6 | Context menu with 5 s delay | not run |
-| 7 | Tooltip with 3 s delay | not run |
-| 8 | Selection overlay absent from image | not run |
-| 9 | Countdown panel absent from image | not run |
-| 10 | Capture on external monitor | not run |
-| 11 | Capture across two monitors | not run |
-| 12 | Retina plus non-Retina displays | not run |
-| 13 | Escape cancels selection | not run |
-| 14 | Cancel during countdown (menu and ⌃⌥W) | not run |
-| 15 | Change screenshot folder | not run |
-| 16 | Settings persist after restart | not run |
-| 17 | Disconnect target monitor during countdown | not run |
-| 18 | Revoke Screen Recording permission | not run |
-| 19 | Disconnect storage drive | not run |
-| 20 | Launch at login | not run |
-| 21 | Window capture with and without shadow | not run |
-| 22 | Paste into Slack, a browser and Preview | not run |
+| `make check` | all tests, mapped to the checklist; also in CI | a logged-in session |
+| `make check-live` | additionally real captures with overlay, countdown and ScreenCaptureKit | Apple Development certificate; Screen Recording for **MacSnip Debug** |
+
+Screenshots are saved to `build.noindex/screenshots/`, embedded in the report and attached to the Xcode result
+bundle; CI uploads them as the artifact *checklist*. Interface images (overlay, frame, countdown, preview,
+onboarding, settings) are rendered from MacSnip's own views, so they need no permission, contain no screen content
+and do not reproduce materials or window chrome. `live-…` images are real captures of the test windows.
+
+Both write `build.noindex/CHECKLIST-REPORT.md`; add `UPDATE_DOC=1` to update the table below. The *Manual result*
+column is yours and is preserved. On the first `make check-live`, enable *MacSnip Debug* under Screen Recording and
+run it again. Live checks show coloured windows for a few seconds: do not use the Mac meanwhile. Close dialogs and notifications
+first: anything covering a test window makes the check fail.
+
+Coverage: **full** – automated; **live** – real capture with `make check-live`; **partial** – the logic is
+automated, interaction with the app or third-party software is not; **simulated** – the system event is faked;
+**manual** – not automated. A pass never replaces the step in *Still by hand*. Third-party apps are not automated
+because that would require Accessibility permission to control them.
+
+<!-- checklist:begin -->
+Last automated run: 2026-11-28, commit `0233d25` with local changes.
+
+| # | Check | Coverage | Automated result | Still by hand | Manual result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Capture shortcut while Safari is active | partial | passed | press the shortcut in Safari | not run |
+| 2 | Capture shortcut while VS Code is active | partial | passed | press the shortcut in VS Code | not run |
+| 3 | Capture shortcut while Microsoft Teams is active | partial | passed | press the shortcut in Teams | not run |
+| 4 | Paste into Microsoft Word | partial | passed | paste in Word | not run |
+| 5 | Paste into Microsoft Outlook | partial | passed | paste in Outlook | not run |
+| 6 | Context menu with 5 s delay | live | passed | open a real context menu | not run |
+| 7 | Tooltip with 3 s delay | live | passed | show a real tooltip | not run |
+| 8 | Selection overlay absent from image | live | passed | – | not run |
+| 9 | Countdown panel and frame absent from image | live | passed | – | not run |
+| 10 | Capture on external monitor | live | passed | – | not run |
+| 11 | Capture across two monitors | live | passed | – | not run |
+| 12 | Retina plus non-Retina displays | live | passed | – | not run |
+| 13 | Escape cancels selection | full | passed | – | not run |
+| 14 | Cancel during countdown (menu and shortcut) | partial | passed | click the menu entry | not run |
+| 15 | Change screenshot folder | partial | passed | use the folder dialog | not run |
+| 16 | Settings persist after restart | partial | passed | restart the app | not run |
+| 17 | Disconnect target monitor during countdown | simulated | passed | unplug a monitor | not run |
+| 18 | Revoke Screen Recording permission | simulated | passed | revoke it in System Settings | not run |
+| 19 | Disconnect storage drive | full | passed | – | not run |
+| 20 | Launch at login | manual | manual only | enable it, log out and in | not run |
+| 21 | Window capture with and without shadow | live | passed | judge the appearance | not run |
+| 22 | Paste into Slack, a browser and Preview | partial | passed | paste in each app | not run |
+<!-- checklist:end -->

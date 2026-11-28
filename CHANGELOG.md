@@ -2,6 +2,8 @@
 
 ## 1.0.0 (unreleased)
 
+- Automated checklist (`make check`, `make check-live`) with screenshots.
+
 - Developer ID signing, notarization, DMG/PKG packaging, release verification and draft publishing.
 
 - A glowing frame marks the capture area during a delayed capture.
