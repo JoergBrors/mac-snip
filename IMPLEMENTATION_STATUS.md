@@ -2,6 +2,11 @@
 
 ## Release 1.1.0
 
+Published 2026-11-28: <https://github.com/JoergBrors/mac-snip/releases/tag/v1.1.0> (private repository), tag on
+commit `4f68895`. CI, `release.yml` run 46181157496 and `make release` succeeded (111 tests, 7 live checks
+skipped); app and DMG notarized, verdict RELEASABLE; the downloaded DMG matched its checksum, was stapled and
+accepted by Gatekeeper. Live checks were not rerun for this version. No universal build or PKG.
+
 Release notes: [docs/releases/v1.1.0.md](docs/releases/v1.1.0.md). The user reported on 2026-11-28 that their test of
 the new features passed.
 
