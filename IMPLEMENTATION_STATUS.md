@@ -5,6 +5,9 @@
 Release notes: [docs/releases/v1.1.0.md](docs/releases/v1.1.0.md). The user reported on 2026-11-28 that their test of
 the new features passed.
 
+The first CI run for 1.1.0 failed because the virtual machine could not load the text recognition model; that test
+is now skipped on CI only when recognition returns nothing.
+
 ## Image library and on-device analysis
 
 - Opt-in history with clipboard recording, 5 % disk cap, Vision and Apple Intelligence descriptions, browser,

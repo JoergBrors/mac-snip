@@ -22,6 +22,9 @@ final class OnDeviceAnalysisTests: XCTestCase {
 
     func testTextRecognition() throws {
         let content = VisionExtractor.extract(try invoice().image)
+        // Virtual CI machines may be unable to load Apple's recognition model. Elsewhere an empty result fails.
+        try XCTSkipIf(content.text.isEmpty && ProcessInfo.processInfo.environment["MACSNIP_CI"] == "1",
+                      "text recognition is unavailable on this CI machine")
         XCTAssertTrue(content.text.contains("4711"), content.text)
         XCTAssertFalse(TextEntities.detect(in: content.text).links.isEmpty, content.text)
     }

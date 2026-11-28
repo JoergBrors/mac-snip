@@ -21,6 +21,9 @@ column is yours and is preserved. On the first `make check-live`, enable *MacSni
 run it again. Live checks show coloured windows for a few seconds: do not use the Mac meanwhile. Close dialogs and notifications
 first: anything covering a test window makes the check fail.
 
+On CI virtual machines the real text recognition and Apple Intelligence tests are skipped when the models are
+unavailable; they are verified on a developer Mac.
+
 Coverage: **full** – automated; **live** – real capture with `make check-live`; **partial** – the logic is
 automated, interaction with the app or third-party software is not; **simulated** – the system event is faked;
 **manual** – not automated. A pass never replaces the step in *Still by hand*. Third-party apps are not automated
