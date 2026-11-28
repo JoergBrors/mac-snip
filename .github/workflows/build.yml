@@ -39,7 +39,8 @@ jobs:
       - name: Static analysis
         run: |
           xcodebuild -project MacSnip.xcodeproj -scheme MacSnip -derivedDataPath build.noindex/analyze \
-            -destination 'generic/platform=macOS' analyze
+            -destination 'generic/platform=macOS' \
+            CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= analyze # no certificate on CI
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
