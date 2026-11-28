@@ -1,5 +1,12 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
+## First pipeline run for v1.3.0
+
+Run 46193616912: build and test succeeded; signing stopped before signing because the runner's OpenSSL formats
+certificate subjects differently and the team ID was read as empty. Nothing was published and the tap was not
+changed. Fixed in `Scripts/release/lib.sh` (reproduced locally with OpenSSL 4.1.0), covered by
+`test-signing-scripts.sh`.
+
 ## Capture Now
 
 Button in the floating countdown; unit tested, not yet tried on screen. The window is now draggable, remembers its

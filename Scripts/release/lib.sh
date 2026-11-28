@@ -54,7 +54,9 @@ cert_pem() {
     out { print }
     out && /END CERTIFICATE/ { out = 0; done = 1 }'
 }
-cert_team() { cert_pem "$1" | openssl x509 -noout -subject 2>/dev/null | sed -nE 's/.*\/OU=([A-Z0-9]{10}).*/\1/p'; }
+# RFC 2253 output is the same in LibreSSL and OpenSSL 3/4; their default formats differ.
+team_from_subject() { sed -nE 's/.*(^subject= *|,)OU=([A-Z0-9]{10})(,.*|$)/\2/p'; }
+cert_team() { cert_pem "$1" | openssl x509 -noout -subject -nameopt RFC2253 2>/dev/null | team_from_subject; }
 
 # Validates team and certificate chain. verify_identity <fingerprint> <team> [verify-cert policy]
 verify_identity() {
