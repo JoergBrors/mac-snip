@@ -5,6 +5,8 @@ import ImageIO
 final class LibraryBrowserModel: ObservableObject {
     @Published private(set) var items: [ArchivedImage] = []
     @Published var query = ""
+    /// Incremented to move the keyboard focus into the search field.
+    @Published private(set) var searchRequests = 0
     @Published var source: ImageSource?
     @Published var category: ContentCategory?
     @Published var selection: UUID? { didSet { if oldValue != selection { loadPreview() } } }
@@ -29,12 +31,13 @@ final class LibraryBrowserModel: ObservableObject {
     }
 
     var filtered: [ArchivedImage] {
-        items.filter {
-            (source == nil || $0.source == source)
-                && (category == nil || $0.analysis?.category == category)
-                && $0.matches(query)
+        let candidates = items.filter {
+            (source == nil || $0.source == source) && (category == nil || $0.analysis?.category == category)
         }
+        return SmartSearch.rank(candidates, query: query) // best matches first
     }
+
+    func focusSearch() { searchRequests += 1 }
 
     var selected: ArchivedImage? { items.first { $0.id == selection } }
     var usedBytes: Int64 { items.reduce(0) { $0 + $1.byteSize } }

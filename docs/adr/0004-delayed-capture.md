@@ -13,6 +13,9 @@ Optionally the countdown precedes selection. A cancellable task with `Continuous
 at a time, enforced with a state machine. During the countdown a glowing, click-through frame marks the area; it
 is removed before capture and belongs to MacSnip, so the content filter excludes it.
 
+The countdown window offers *Capture Now* (ends the countdown, not the capture) and *Cancel*. It is placed outside
+the capture area where possible, can be dragged, and remembers the position.
+
 ## Alternatives
 
 Capturing first and delaying the save (defeats the purpose); keeping the dimming overlay (blocks interaction).
@@ -20,4 +23,4 @@ Capturing first and delaying the save (defeats the purpose); keeping the dimming
 ## Consequences
 
 No frame with "delay before selection". The frame does not follow a moved window. A display configuration change
-aborts the capture.
+aborts the capture. Clicking the countdown window can close an open menu.

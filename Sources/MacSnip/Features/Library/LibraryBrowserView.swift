@@ -5,6 +5,7 @@ struct LibraryBrowserView: View {
     @ObservedObject var model: LibraryBrowserModel
     @ObservedObject var settings: SettingsModel
     @State private var confirmClear = false
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,6 +37,11 @@ struct LibraryBrowserView: View {
         }
         .frame(minWidth: 760, minHeight: 440)
         .task { await model.reload() }
+        .task(id: model.searchRequests) {
+            guard model.searchRequests > 0 else { return }
+            try? await Task.sleep(for: .milliseconds(150)) // the window may just have opened
+            searchFocused = true
+        }
         .onReceive(NotificationCenter.default.publisher(for: ImageLibrary.didChange).receive(on: RunLoop.main)) { _ in
             Task { await model.reload() }
         }
@@ -47,6 +53,7 @@ struct LibraryBrowserView: View {
     private var toolbar: some View {
         HStack {
             TextField(L10n.t("browser.search"), text: $model.query).textFieldStyle(.roundedBorder)
+                .focused($searchFocused)
             Picker(L10n.t("browser.source"), selection: $model.source) {
                 Text(L10n.t("browser.all")).tag(ImageSource?.none)
                 ForEach(ImageSource.allCases, id: \.self) { Text(L10n.t($0.titleKey)).tag(ImageSource?.some($0)) }

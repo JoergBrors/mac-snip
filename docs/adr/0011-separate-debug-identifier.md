@@ -20,5 +20,5 @@ switch.
 
 ## Consequences
 
-Debug has its own settings and permission. History file and default screenshot folder are shared. Both apps
-register the same default shortcut, so only one should run. Local Release builds still share the release entry.
+Debug has its own settings and permission. Image library folder and default screenshot folder are shared.
+Both apps register the same shortcuts, so only one should run. Local Release builds still share the release entry.

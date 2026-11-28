@@ -16,7 +16,7 @@ BEGIN, END = "<!-- checklist:begin -->", "<!-- checklist:end -->"
 
 # number: (check, coverage, tests, what still has to be done by hand)
 CHECKS = {
-    1: ("Capture shortcut while Safari is active", "partial", ["testCarbonRegistration", "testKeyRepeatIgnored"], "press the shortcut in Safari"),
+    1: ("Capture shortcut while Safari is active", "partial", ["testCarbonRegistration", "testEachShortcutTriggersItsActionAndRepeatIsIgnored"], "press the shortcut in Safari"),
     2: ("Capture shortcut while VS Code is active", "partial", ["testCarbonRegistration"], "press the shortcut in VS Code"),
     3: ("Capture shortcut while Microsoft Teams is active", "partial", ["testCarbonRegistration"], "press the shortcut in Teams"),
     4: ("Paste into Microsoft Word", "partial", ["testRealPasteboardGetsPNGAndTIFF"], "paste in Word"),

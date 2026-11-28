@@ -18,7 +18,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     var hasCompletedOnboarding = false
 
     // Capture
-    var shortcut = Shortcut.defaultShortcut
+    var shortcut = Shortcut.defaultShortcut // region capture
+    /// Changed shortcuts of the other actions, keyed by `HotkeyAction`; missing = default.
+    var extraShortcuts: [String: Shortcut] = [:]
+    var disabledShortcuts: [String] = []
     var defaultMode: CaptureMode = .region
     var delaySeconds = 0
     var delayTiming: DelayTiming = .afterSelection
@@ -62,6 +65,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         s.historyRetentionDays = min(max(s.historyRetentionDays, 1), 3650)
         s.sequenceCounter = max(s.sequenceCounter, 0)
         if !s.shortcut.isValid { s.shortcut = .defaultShortcut }
+        s.extraShortcuts = s.extraShortcuts.filter { HotkeyAction(rawValue: $0.key) != nil && $0.value.isValid }
         if s.filenameTemplate.trimmingCharacters(in: .whitespaces).isEmpty {
             s.filenameTemplate = AppSettings.defaultFilenameTemplate
         }

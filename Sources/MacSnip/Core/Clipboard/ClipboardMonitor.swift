@@ -83,8 +83,14 @@ final class ClipboardMonitor {
     }
 
     private func readImage() -> CGImage? {
-        let types = (pasteboard.types ?? []).map(\.rawValue)
-        guard Self.shouldRecord(types: types),
+        guard Self.shouldRecord(types: (pasteboard.types ?? []).map(\.rawValue)) else { return nil }
+        return Self.image(from: pasteboard)
+    }
+
+    /// The image on the pasteboard, for an action the user asked for. Concealed items are never read.
+    static func image(from pasteboard: NSPasteboard) -> CGImage? {
+        let types = Set((pasteboard.types ?? []).map(\.rawValue))
+        guard types.isDisjoint(with: excludedTypes),
               let data = pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff),
               data.count <= Self.maximumBytes,
               let source = CGImageSourceCreateWithData(data as CFData, nil)

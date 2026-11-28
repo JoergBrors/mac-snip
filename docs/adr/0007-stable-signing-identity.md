@@ -1,6 +1,6 @@
 # ADR 0007: Stable signing identity for local builds
 
-Status: accepted (2026-11-28)
+Status: accepted (2026-11-28); Debug identity changed by [ADR 0011](0011-separate-debug-identifier.md)
 
 ## Context
 
@@ -10,7 +10,7 @@ granted entry stopped matching after a rebuild (observed: TCC error -67050 altho
 ## Decision
 
 Build scripts use an Apple Development or `MacSnip Local` identity when present, selected by SHA-1 fingerprint
-(a name with an umlaut was not found by `codesign`). Debug and Release then share one designated requirement.
+(a name with an umlaut was not found by `codesign`). Debug and Release then shared one designated requirement; since ADR 0011 each has its own bundle identifier.
 `CODESIGN_IDENTITY` overrides; `-` forces ad-hoc. Team and identity names come from
 `config/signing.env.example` ([ADR 0009](0009-distribution-certificate.md)).
 

@@ -6,18 +6,26 @@ Decisions and their reasons: [architecture decision records](adr/README.md). Rel
 
 ```mermaid
 flowchart LR
-  Hotkey[HotkeyService] --> App[AppCoordinator]
+  Hotkey[HotkeyService<br/>one per HotkeyAction] --> App[AppCoordinator]
   Menu[MenuBarController] --> App
   App --> Capture[CaptureCoordinator]
   Capture --> Select[Region / window selection]
   Capture --> Count[CountdownService]
   Capture --> SCK[SCKCaptureService]
   Capture --> Export[ScreenshotExporter]
-  Capture --> History[LibraryService]
+  Capture --> Library[LibraryService]
   Export --> Clip[ClipboardService]
   Export --> Files[FileStorageService]
-  App --> UI[Preview, capture frame, countdown, settings]
+  App --> Windows[Preview, frame, countdown, analysis, history browser, settings]
+  App --> Library
 ```
+
+## Actions and capture purposes
+
+`AppCoordinator.perform` maps each `HotkeyAction` (shortcut or menu entry) to a function. A capture carries a
+purpose: `standard` (export), `analyze` (export, then show the analysis) or `extractText` (recognize and copy the
+text only). See [ADR 0015](adr/0015-global-shortcuts-per-action.md) and
+[ADR 0016](adr/0016-on-demand-actions-and-smart-search.md). `SmartSearch` is pure ranking logic over the history.
 
 ## Image library
 
@@ -93,7 +101,8 @@ an actor. Settings live in UserDefaults; images are kept only where the user sav
 | `Core/Capture` | coordinator, state machine, ScreenCaptureKit service, countdown, composer, exporter |
 | `Core/Geometry` | coordinate conversion, composition planning, display enumeration |
 | `Core/Hotkeys`, `Clipboard`, `Permissions`, `Storage` | OS integrations behind protocols |
-| `Features` | menu bar, selection overlays, countdown, preview, history, settings and onboarding |
+| `Core/Library`, `Core/Analysis` | image library, metadata files, search; Vision and language model |
+| `Features` | menu bar, selection, countdown, preview, analysis, library browser, sharing, settings, about |
 | `Models`, `Services` | value types; localization, logging, notifications, launch at login |
 
 ## Capture pipeline
@@ -101,7 +110,8 @@ an actor. Settings live in UserDefaults; images are kept only where the user sav
 `select → remember target → close overlay → restore focus → countdown → capture → process → export`
 
 `CaptureStateMachine`: idle, selectingRegion, selectingWindow, countingDown, capturing, processing, exporting,
-then completed, cancelled or failed, then idle. One operation at a time; the global shortcut cancels an active one.
+then completed, cancelled or failed, then idle. One operation at a time; a capture shortcut cancels an active one.
+*Capture Now* ends only the countdown task.
 A display configuration change during the countdown (checked at each tick) or before capture aborts it.
 
 ## Coordinates and multi-display output
@@ -119,7 +129,8 @@ the first segment's color space. A single-display capture is passed through with
 - AppKit entry point instead of a SwiftUI `App`: every window is created on demand by an agent app.
 - `NSStatusItem` instead of `MenuBarExtra`, for the countdown title and dynamic menu.
 - `CaptureFrameController` marks the area of delayed captures.
-- `HotkeyRecorder` lives in `Features/Settings`; history and preview types live in their feature folders.
+- `HotkeyRecorder` lives in `Features/Settings`.
+- The planned metadata-only history became the image library.
 - Added `Scripts/common.sh`, `validate.sh` and `make-icon.swift`.
 - App Sandbox is not enabled. The folder is nevertheless stored as a security-scoped bookmark.
 - Localization uses `.strings` files (not a String Catalog) to support the in-app language override.

@@ -1,23 +1,20 @@
-# ADR 0003: Global shortcut with Carbon, default Control+Option+W
+# ADR 0003: Global shortcuts with Carbon
 
-Status: accepted (2026-11-28); amended the same day
-
-## Amendment: default Control+Option+W
-
-The default is now ⌃⌥W (previously ⌥Q, then ⌥W). Option-only combinations take away characters (⌥W types ∑ on
-a German layout); ⌘W would break closing windows. ⌃⌥W was not among the enabled macOS system hotkeys of the
-development Mac and types no character. Limits: shortcuts of other apps cannot be checked completely, and
-VoiceOver uses ⌃⌥. Settings schema 3 replaces a stored former default only. The text below describes the
-earlier default.
+Status: accepted (2026-11-28); the set of shortcuts is defined by [ADR 0015](0015-global-shortcuts-per-action.md)
 
 ## Context
 
-A system-wide shortcut is required without observing other keyboard input.
+System-wide shortcuts are required without observing other keyboard input.
 
 ## Decision
 
-`RegisterEventHotKey`. Default ⌥W (key code 13), configurable. Key names follow the current keyboard layout.
-Settings schema 2 migrates a stored former default (⌥Q) and keeps other custom shortcuts.
+`RegisterEventHotKey`, configurable, key names following the current keyboard layout. The region shortcut defaults
+to **⌃⌥W**.
+
+## History of the default
+
+⌥Q, then ⌥W, then ⌃⌥W, all on the same day. Option-only combinations take away characters (⌥W types ∑ on a German
+layout); ⌘W would break closing windows. Settings schema 2 and 3 replace only a stored former default.
 
 ## Alternatives
 
@@ -25,5 +22,5 @@ Global `NSEvent` monitors or event taps (need extra privacy permissions and see 
 
 ## Consequences
 
-No Accessibility or Input Monitoring permission is requested by this design. The combination is taken from other
-apps while MacSnip runs (⌥W no longer types its layout character). Conflicts are reported.
+No Accessibility or Input Monitoring permission is requested by this design. A registered combination is taken from
+other apps while MacSnip runs. Conflicts with the system are reported; those with other apps cannot all be detected.

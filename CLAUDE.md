@@ -13,6 +13,9 @@ dmg | notarize | verify-release | release`. `make publish` only with the user's 
 - `AppCoordinator` is the only composition root. OS-dependent services sit behind protocols and are injected.
 - UI and AppKit code is `@MainActor`; shared mutable state lives in actors.
 - All captures go through `CaptureCoordinator`; state changes only through `CaptureStateMachine`.
+- Global functions are `HotkeyAction` cases run by `AppCoordinator.perform` (ADR 0015). Check new default shortcuts
+  against system hotkeys before choosing them.
+- *Extract text* must never save, record or copy the image (ADR 0016).
 - Geometry stays pure (`Core/Geometry`) and unit tested. Quartz global coordinates are the internal convention.
 - With a delay, pixels are captured *after* the countdown. Never capture early and defer saving.
 - MacSnip's own windows must be closed before capture and excluded by the content filter.

@@ -48,20 +48,48 @@ struct TextEntities: Equatable, Sendable {
 enum VisionExtractor {
     static let maximumTextLength = 20_000
 
+    private static func textRequest() -> VNRecognizeTextRequest {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.automaticallyDetectsLanguage = true
+        return request
+    }
+
+    private static func lines(_ request: VNRecognizeTextRequest) -> String {
+        let found = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        return String(found.joined(separator: "\n").prefix(maximumTextLength))
+    }
+
+    /// Text only - much less work than a full analysis.
+    static func recognizeText(_ image: CGImage) -> String {
+        let request = textRequest()
+        try? VNImageRequestHandler(cgImage: image).perform([request])
+        return lines(request)
+    }
+
+    /// macOS prepares the recognition model on first use, which can take many seconds. Running it once on a
+    /// blank image moves that wait away from the user's first request.
+    static func warmUp() {
+        guard let context = CGContext(
+            data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return }
+        context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+        if let image = context.makeImage() { _ = recognizeText(image) }
+    }
+
     static func extract(_ image: CGImage) -> ExtractedContent {
-        let text = VNRecognizeTextRequest()
-        text.recognitionLevel = .accurate
-        text.automaticallyDetectsLanguage = true
+        let text = textRequest()
         let classify = VNClassifyImageRequest()
         let barcodes = VNDetectBarcodesRequest()
         let handler = VNImageRequestHandler(cgImage: image)
         // Performed one by one so that a failing request does not discard the others.
         for request in [text, classify, barcodes] as [VNRequest] { try? handler.perform([request]) }
-        let lines = (text.results ?? []).compactMap { $0.topCandidates(1).first?.string }
         let labels = (classify.results ?? []).filter { $0.confidence > 0.4 }.prefix(6)
             .map { $0.identifier.replacingOccurrences(of: "_", with: " ") }
         return ExtractedContent(
-            text: String(lines.joined(separator: "\n").prefix(maximumTextLength)),
+            text: lines(text),
             labels: labels,
             barcodes: (barcodes.results ?? []).compactMap(\.payloadStringValue))
     }

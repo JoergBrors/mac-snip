@@ -112,6 +112,18 @@ final class InterfaceScreenshotTests: XCTestCase {
         record(try await snapshot(PongView {}), "pong-de")
     }
 
+    func testScreenshotAnalysisWindow() async throws {
+        L10n.setLanguage(.de)
+        let model = AnalysisModel()
+        let generation = model.begin(makeImage(width: 480, height: 240, gray: 0.7))
+        var analysis = OnDeviceImageAnalyzer.combine(
+            content: ExtractedContent(text: "Rechnung 4711\nwww.example.com"), model: nil, language: "de")
+        analysis.summary = "Beispiel für die Dokumentation."
+        model.finish(.analysis(analysis), generation: generation)
+        record(try await snapshot(AnalysisView(model: model, copy: { _ in }, share: { _, _ in })
+            .frame(width: 520, height: 620)), "analysis-de")
+    }
+
     // MARK: Rendering
 
     private func snapshot(_ view: some View) async throws -> CGImage {

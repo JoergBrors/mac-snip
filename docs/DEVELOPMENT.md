@@ -21,6 +21,12 @@ Intermediate output goes to `build.noindex/`, so Spotlight does not list it. `ma
 `make docker-check` runs ShellCheck, JSON/plist and localization checks and Markdown linting in Linux.
 It cannot compile the app. There are no Linux Swift tests: the logic uses CoreGraphics geometry types.
 
+## Checks before a commit
+
+`make test` after every change; `make check` (checklist and screenshots); `make validate` (shell, localization and
+script tests). To add a global function, add a `HotkeyAction` case with default and `hotkey.<case>` strings and
+handle it in `AppCoordinator.perform`.
+
 ## Release
 
 See [RELEASE.md](RELEASE.md).

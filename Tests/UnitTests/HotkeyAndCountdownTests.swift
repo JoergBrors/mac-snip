@@ -16,26 +16,48 @@ final class HotkeyTests: XCTestCase {
         XCTAssertEqual(Shortcut.defaultShortcut.localizedKeyName.count, 1)
     }
 
-    func testNoDuplicateRegistration() throws {
-        let backend = MockHotkeyBackend()
-        let service = HotkeyService(backend: backend)
-        try service.register(.defaultShortcut)
-        try service.register(.defaultShortcut)
-        XCTAssertEqual(backend.registerCalls, 1)
-        service.unregister()
-        XCTAssertTrue(backend.active.isEmpty)
+    private let defaults = AppSettings().activeShortcuts.bindings
+
+    func testDefaultsAreDistinctAndValid() {
+        XCTAssertEqual(HotkeyAction.allCases.count, 11)
+        XCTAssertEqual(Set(HotkeyAction.allCases.map { $0.defaultShortcut.keyCode }).count, 11)
+        XCTAssertEqual(HotkeyAction.allCases.map { $0.defaultShortcut.localizedDisplayString.count }, Array(repeating: 3, count: 11))
+        XCTAssertEqual(HotkeyAction.allCases.map { $0.defaultShortcut.displayString },
+                       ["⌃⌥W", "⌃⌥E", "⌃⌥R", "⌃⌥A", "⌃⌥T", "⌃⌥D", "⌃⌥H", "⌃⌥F", "⌃⌥O", "⌃⌥I", "⌃⌥V"])
+        XCTAssertEqual(defaults.count, 11)
     }
 
-    func testConflictKeepsPreviousRegistration() throws {
+    func testNoDuplicateRegistration() {
         let backend = MockHotkeyBackend()
         let service = HotkeyService(backend: backend)
-        try service.register(.defaultShortcut)
+        XCTAssertTrue(service.apply(defaults).isEmpty)
+        XCTAssertTrue(service.apply(defaults).isEmpty)
+        XCTAssertEqual(backend.registerCalls, 11)
+        service.unregisterAll()
+        XCTAssertTrue(backend.active.isEmpty)
+        XCTAssertTrue(service.registered.isEmpty)
+    }
+
+    func testConflictKeepsPreviousRegistrationAndOthersWork() {
+        let backend = MockHotkeyBackend()
+        let service = HotkeyService(backend: backend)
+        service.apply(defaults)
         backend.statusForKey[0] = -9878 // eventHotKeyExistsErr
-        XCTAssertThrowsError(try service.register(Shortcut(keyCode: 0, modifiers: Shortcut.option))) {
-            XCTAssertEqual($0 as? HotkeyError, .conflict)
-        }
-        XCTAssertEqual(service.registeredShortcut, .defaultShortcut)
-        XCTAssertEqual(Array(backend.active.values), [13])
+        var changed = defaults
+        changed[.window] = Shortcut(keyCode: 0, modifiers: Shortcut.option)
+        XCTAssertEqual(service.apply(changed), [.window: .conflict])
+        XCTAssertEqual(service.registered[.window], HotkeyAction.window.defaultShortcut)
+        XCTAssertEqual(backend.active.count, 11)
+    }
+
+    func testTwoActionsCanSwapShortcuts() {
+        let service = HotkeyService(backend: MockHotkeyBackend())
+        service.apply(defaults)
+        var swapped = defaults
+        swapped[.window] = HotkeyAction.screen.defaultShortcut
+        swapped[.screen] = HotkeyAction.window.defaultShortcut
+        XCTAssertTrue(service.apply(swapped).isEmpty)
+        XCTAssertEqual(service.registered, swapped)
     }
 
     func testStatusMapping() {
@@ -43,17 +65,50 @@ final class HotkeyTests: XCTestCase {
         XCTAssertEqual(HotkeyError.from(status: -1), .failed(-1))
     }
 
-    func testKeyRepeatIgnored() {
+    func testEachShortcutTriggersItsActionAndRepeatIsIgnored() {
         let backend = MockHotkeyBackend()
         let service = HotkeyService(backend: backend)
-        var count = 0
-        service.onTrigger = { count += 1 }
-        backend.eventHandler?(.pressed)
-        backend.eventHandler?(.pressed)
-        XCTAssertEqual(count, 1)
-        backend.eventHandler?(.released)
-        backend.eventHandler?(.pressed)
-        XCTAssertEqual(count, 2)
+        var fired: [HotkeyAction] = []
+        service.onTrigger = { fired.append($0) }
+        service.apply(defaults)
+        backend.send(31, .pressed)
+        backend.send(31, .pressed)
+        backend.send(13, .pressed)
+        backend.send(31, .released)
+        backend.send(31, .pressed)
+        XCTAssertEqual(fired, [.extractText, .region, .extractText])
+    }
+
+    func testSettingsDisableOverrideAndDuplicates() {
+        var s = AppSettings()
+        s.disabledShortcuts = ["window"]
+        s.setShortcut(HotkeyAction.screen.defaultShortcut, for: .region)
+        let active = s.activeShortcuts
+        XCTAssertNil(active.bindings[.window])
+        XCTAssertEqual(active.duplicates, [.screen], "the first action keeps a combination used twice")
+        s.setShortcut(HotkeyAction.window.defaultShortcut, for: .window)
+        XCTAssertNotNil(s.shortcut(for: .window))
+        XCTAssertTrue(s.extraShortcuts.isEmpty, "defaults are not stored")
+    }
+
+    func testShortcutSettingsSurviveStorageAndOldSettingsGetDefaults() throws {
+        var s = AppSettings()
+        s.setShortcut(Shortcut(keyCode: 0, modifiers: Shortcut.control), for: .delayed)
+        s.disabledShortcuts = ["analyzeClipboard"]
+        XCTAssertEqual(SettingsMigrator.decode(try JSONEncoder().encode(s)), s)
+        let old = SettingsMigrator.decode(Data(#"{"schemaVersion":3,"autoSave":true}"#.utf8))
+        XCTAssertEqual(old.activeShortcuts.bindings.count, 11)
+    }
+
+    func testModelRefusesShortcutOfAnotherAction() {
+        let model = SettingsModel(repository: MemorySettingsRepository(), bookmarks: StubBookmarks(),
+                                  launchService: StubLaunch(), permissions: StubPermissions())
+        model.setShortcut(HotkeyAction.window.defaultShortcut, for: .screen)
+        XCTAssertNotNil(model.shortcutErrors[.screen])
+        XCTAssertEqual(model.settings.shortcut(for: .screen), HotkeyAction.screen.defaultShortcut)
+        model.hotkeyApplier = { _ in [.screen: .conflict] }
+        model.setShortcut(Shortcut(keyCode: 0, modifiers: Shortcut.control), for: .screen)
+        XCTAssertEqual(model.settings.shortcut(for: .screen), HotkeyAction.screen.defaultShortcut)
     }
 }
 

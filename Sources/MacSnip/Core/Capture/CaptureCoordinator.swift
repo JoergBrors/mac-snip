@@ -5,6 +5,16 @@ struct CaptureResult {
     let outcome: ExportOutcome
 }
 
+/// What happens with the captured image.
+enum CapturePurpose: Equatable, Sendable {
+    /// Clipboard and file as configured.
+    case standard
+    /// As standard, and the analysis is shown afterwards.
+    case analyze
+    /// The image is only read for its text: nothing is copied as an image, saved or recorded.
+    case extractText
+}
+
 /// Callbacks into the UI layer. All are invoked on the main actor.
 struct CaptureHooks {
     var stateChanged: (CaptureState) -> Void = { _ in }
@@ -13,6 +23,8 @@ struct CaptureHooks {
     /// Area (Quartz global coordinates) to mark while a delayed capture is pending; `nil` removes the mark.
     var highlight: (CGRect?) -> Void = { _ in }
     var finished: (CaptureResult) -> Void = { _ in }
+    var analyze: (CapturedImage) -> Void = { _ in }
+    var extractText: (CapturedImage) -> Void = { _ in }
     var failed: (Error) -> Void = { _ in }
     var permissionNeeded: () -> Void = {}
 }
@@ -73,16 +85,16 @@ final class CaptureCoordinator {
 
     /// Starts a capture unless one is already running. Returns false when busy.
     @discardableResult
-    func start(mode: CaptureMode, delayOverride: Int? = nil) -> Bool {
+    func start(mode: CaptureMode, delayOverride: Int? = nil, purpose: CapturePurpose = .standard) -> Bool {
         guard !isBusy else { return false }
         displayChanged = false
-        task = Task { [weak self] in await self?.run(mode: mode, delayOverride: delayOverride) }
+        task = Task { [weak self] in await self?.run(mode: mode, delayOverride: delayOverride, purpose: purpose) }
         return true
     }
 
-    /// Global shortcut behaviour: cancel an active capture, otherwise start the default mode.
-    func toggle(defaultMode: CaptureMode) {
-        if isBusy { cancel() } else { start(mode: defaultMode) }
+    /// Global shortcut behaviour: cancel an active capture, otherwise start one.
+    func toggle(mode: CaptureMode, delayOverride: Int? = nil, purpose: CapturePurpose = .standard) {
+        if isBusy { cancel() } else { start(mode: mode, delayOverride: delayOverride, purpose: purpose) }
     }
 
     func cancel() {
@@ -118,13 +130,14 @@ final class CaptureCoordinator {
         hooks.stateChanged(.idle)
     }
 
-    private func run(mode: CaptureMode, delayOverride: Int?) async {
+    private func run(mode: CaptureMode, delayOverride: Int?, purpose: CapturePurpose) async {
         let log = LoggingService.shared
         do {
             guard permissions.refresh() == .granted else { throw CaptureError.permissionDenied }
 
             let s = settings.settings
-            let delay = CaptureDelay.clamp(delayOverride ?? s.delaySeconds)
+            // Reading text is immediate: the screenshot delay does not apply.
+            let delay = purpose == .extractText ? 0 : CaptureDelay.clamp(delayOverride ?? s.delaySeconds)
             let signature = geometry.configurationSignature()
             let previousApp = NSWorkspace.shared.frontmostApplication
             let ownPID = ProcessInfo.processInfo.processIdentifier
@@ -164,6 +177,12 @@ final class CaptureCoordinator {
                                      displayID: displayID(for: target), date: Date())
             // 6. Export (clipboard and file are independent)
             try set(.exporting)
+            if purpose == .extractText {
+                try set(.completed)
+                finishCycle()
+                hooks.extractText(shot)
+                return
+            }
             let directory = bookmarks.selectedFolder() ?? StoragePaths.defaultDirectory
             let sequence = settings.nextSequence()
             let outcome = await exporter.export(shot, settings: settings.settings, directory: directory, sequence: sequence)
@@ -177,6 +196,7 @@ final class CaptureCoordinator {
             try set(.completed)
             finishCycle()
             hooks.finished(CaptureResult(shot: shot, outcome: outcome))
+            if purpose == .analyze { hooks.analyze(shot) }
         } catch is CancellationError {
             if displayChanged { fail(CaptureError.displayConfigurationChanged) } else { cancelled() }
         } catch {

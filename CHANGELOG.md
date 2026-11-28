@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Eleven global shortcuts, each changeable or disabled under *Settings → Shortcuts*.
+- Text extraction from the screen, capture with immediate analysis, analysis of the clipboard image.
+- Ranked smart search in the image history with similar words and today/yesterday.
+
+### Changed
+
+- The shortcut setting moved from *Capture* to the new *Shortcuts* tab. Documentation and ADRs updated.
+
 ## 1.3.0 – 2026-11-28
 
 Release notes: [docs/releases/v1.3.0.md](docs/releases/v1.3.0.md).

@@ -1,6 +1,6 @@
 # ADR 0009: Distribute with Developer ID and notarization
 
-Status: accepted (2026-11-28); signing and notarization verified locally
+Status: accepted (2026-11-28); verified locally and in CI
 
 ## Context
 
@@ -27,8 +27,8 @@ secrets in history); PKG as the only format (needs a second certificate, no bene
 
 ## Current state
 
-Application identity valid. An arm64 app and DMG were notarized, stapled and passed all verification checks on
-2026-11-28. No Installer identity exists, so no PKG has been produced. The CI signing workflow has not run.
+Releases 1.0.0 to 1.3.0 were signed and notarized; 1.3.0 entirely in GitHub Actions. No Installer identity exists,
+so no PKG has been produced.
 
 ## Consequences
 

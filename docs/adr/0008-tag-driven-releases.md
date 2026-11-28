@@ -1,6 +1,9 @@
 # ADR 0008: Releases only from version tags
 
-Status: superseded in its workflow layout by [ADR 0013](0013-release-pipeline-and-homebrew.md)
+Status: superseded by [ADR 0013](0013-release-pipeline-and-homebrew.md) and [ADR 0014](0014-tag-triggers-full-release.md)
+
+Still valid: only `vX.Y.Z` tags create releases, and the tag must equal `MARKETING_VERSION`. The workflow described
+below no longer exists.
 
 ## Amendment
 

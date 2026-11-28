@@ -1,58 +1,138 @@
 # User guide / Benutzerhandbuch
 
-Installation from the DMG: see the [release notes](releases/v1.3.0.md). Installation aus dem DMG: siehe
+Installation: see the [release notes](releases/v1.3.0.md). Installation: siehe
 [Release-Notizen](releases/v1.3.0.md).
+
+[English](#english) · [Deutsch](#deutsch)
 
 ## English
 
-1. Start MacSnip; the scissors icon appears in the menu bar. Grant Screen Recording and restart the app.
-2. Press **⌃⌥W**, drag a rectangle, release. Paste with **⌘V**. **Esc** cancels the selection.
-3. Menus and tooltips: set *Capture Delay* to 5 seconds, press ⌃⌥W, select the area, then open the menu.
-   A glowing frame marks the chosen area until then. The picture is taken when the countdown ends, or at once with *Capture Now* in the countdown window, which appears outside the chosen area where possible and can be
-   dragged elsewhere; MacSnip remembers the position (clicking
-   it closes an open menu; to capture a menu, let the countdown run out). Press ⌃⌥W again or use *Cancel Active Capture* to abort.
-4. Window capture: choose *Capture Window* and click a highlighted window.
-5. Saving: enable *Save to File* and pick a folder (default `~/Pictures/MacSnip`). OneDrive and iCloud Drive
-   folders can be selected like any other folder.
-6. Filename placeholders: `{date} {time} {millis} {seq} {mode} {display} {width} {height}`.
+### First steps
 
-If ⌃⌥W is taken by another app, choose a different shortcut under *Settings → Capture*. VoiceOver uses ⌃⌥ as
-its modifier; VoiceOver users should pick another combination. On PC keyboards check that ⌥ and ⌘ are not swapped
-(*System Settings → Keyboard → Keyboard Shortcuts → Modifier Keys*).
+Start MacSnip; the scissors icon appears in the menu bar. Grant Screen Recording and restart the app.
+
+### Shortcuts
+
+| Shortcut | Function |
+| --- | --- |
+| ⌃⌥W | Capture region (or the default mode set under *Settings → Capture*) |
+| ⌃⌥E | Capture window |
+| ⌃⌥R | Capture the screen under the pointer |
+| ⌃⌥A | Capture all screens |
+| ⌃⌥T | Delayed capture: your default delay, or 5 seconds |
+| ⌃⌥D | Repeat last capture |
+| ⌃⌥H | Open image history |
+| ⌃⌥F | Smart image search |
+| ⌃⌥O | Extract text from the screen |
+| ⌃⌥I | Capture and analyze with AI |
+| ⌃⌥V | Analyze the image on the clipboard |
+
+*Settings → Shortcuts* changes, disables or resets each one. A capture shortcut pressed during a capture cancels it.
+VoiceOver uses ⌃⌥ as its modifier: choose other combinations then. On PC keyboards check that ⌥ and ⌘ are not
+swapped (*System Settings → Keyboard → Keyboard Shortcuts → Modifier Keys*).
+
+### Capturing
+
+Press ⌃⌥W, drag a rectangle, release, paste with ⌘V. **Esc** cancels the selection. For a window, press ⌃⌥E and
+click the highlighted window.
+
+### Delayed capture (menus and tooltips)
+
+Press ⌃⌥T (or set *Capture Delay* and press ⌃⌥W), select the area, then open the menu. A glowing frame marks the
+area; the picture is taken when the countdown ends. The countdown window appears outside the area where possible,
+can be dragged and keeps its position. *Capture Now* takes the picture at once, *Cancel* aborts; clicking the window
+closes an open menu.
+
+### Text, analysis and search
+
+- **⌃⌥O (extract text, OCR):** select an area; the *text visible in it* is read and copied as text, not as a
+  picture, for example from a video, a scanned document or an error dialog. A small window shows the progress and
+  the result. It starts at once, without the screenshot delay; nothing is saved. Paste with ⌘V.
+- **⌃⌥I:** capture as usual and see description, facts, links and text.
+- **⌃⌥V:** the same for an image you copied elsewhere.
+- **⌃⌥F:** search the history, for example `invoice yesterday`. All words must match; similar words are found in
+  titles and keywords.
+
+### Saving
+
+Enable *Save to File* and pick a folder (default `~/Pictures/MacSnip`); OneDrive and iCloud Drive work like any
+folder. Every saved image gets its own `<name>.metadaten.json`. Filename placeholders:
+`{date} {time} {millis} {seq} {mode} {display} {width} {height}`.
 
 ### Image history
 
 *Settings → History*: turn on *Keep a local image history* and optionally *Also record images copied to the
-clipboard*. Set the maximum number, size (never above 5 % of the disk) and age. *Image History…* in the menu opens
-the browser with search, filters and the description, facts, links and recognized text of each image. If macOS asks
-about pasting, allow MacSnip under *Privacy & Security → Paste from Other Apps*. Every saved image gets its own
-`<name>.metadaten.json`. The preview after a capture lets you share the image or drag it into another app. A click on the share button sends
-the image only; its menu also offers *with description*, *with recognized text*, *embedded metadata* (title,
-description and keywords inside the PNG) and a *ZIP package* (image, text file and complete JSON), or copies the
-text. Whether the receiving app shows text or keeps embedded metadata depends on that app.
+clipboard*; set number, size (never above 5 % of the disk) and age. If macOS asks about pasting, allow MacSnip under
+*Privacy & Security → Paste from Other Apps*.
+
+### Sharing
+
+A click on the share button sends the image only. Its menu offers *with description*, *with recognized text*,
+*embedded metadata* and a *ZIP package*, or copies the text. The preview can also be dragged into another app.
+Whether the receiving app shows text or keeps metadata depends on that app.
 
 ## Deutsch
 
-1. MacSnip starten; in der Menüleiste erscheint die Schere. Bildschirmaufnahme erlauben und App neu starten.
-2. **⌃⌥W** drücken, Rechteck aufziehen, loslassen. Mit **⌘V** einfügen. **Esc** bricht die Auswahl ab.
-3. Menüs und Tooltips: *Aufnahmeverzögerung* auf 5 Sekunden stellen, ⌃⌥W drücken, Bereich wählen, dann das Menü
-   öffnen. Ein leuchtender Rahmen markiert bis dahin den Bereich.
-   Aufgenommen wird nach Ablauf des Countdowns oder sofort mit *Sofort aufnehmen* im
-   Countdown-Fenster, das möglichst außerhalb des Bereichs erscheint und sich verschieben lässt; MacSnip merkt
-   sich die Position (der Klick schließt ein geöffnetes Menü; für Menüs den Countdown ablaufen lassen). Abbruch mit ⌃⌥W oder *Aufnahme abbrechen*.
-4. Fenster: *Fenster erfassen* wählen und das hervorgehobene Fenster anklicken.
-5. Speichern: *Als Datei speichern* aktivieren und Ordner wählen (Standard `~/Pictures/MacSnip`).
-6. Ist ⌃⌥W belegt, unter *Einstellungen → Aufnahme* ein anderes Kürzel wählen.
+### Erste Schritte
+
+MacSnip starten; in der Menüleiste erscheint die Schere. Bildschirmaufnahme erlauben und App neu starten.
+
+### Tastenkürzel
+
+| Kürzel | Funktion |
+| --- | --- |
+| ⌃⌥W | Bereich erfassen (oder der Standardmodus aus *Einstellungen → Aufnahme*) |
+| ⌃⌥E | Fenster erfassen |
+| ⌃⌥R | Bildschirm unter dem Mauszeiger erfassen |
+| ⌃⌥A | Alle Bildschirme erfassen |
+| ⌃⌥T | Zeitversetzte Aufnahme: eingestellte Verzögerung, sonst 5 Sekunden |
+| ⌃⌥D | Letzte Aufnahme wiederholen |
+| ⌃⌥H | Bildarchiv öffnen |
+| ⌃⌥F | Intelligente Bildsuche |
+| ⌃⌥O | Text aus dem Bildschirm extrahieren |
+| ⌃⌥I | Aufnehmen und mit KI analysieren |
+| ⌃⌥V | Bild aus der Zwischenablage analysieren |
+
+Unter *Einstellungen → Kurzbefehle* lässt sich jedes ändern, abschalten oder zurücksetzen. Ein Aufnahme-Kürzel
+während einer Aufnahme bricht sie ab. VoiceOver nutzt ⌃⌥ als Steuertasten: dann andere Kombinationen wählen. Bei
+PC-Tastaturen prüfen, ob ⌥ und ⌘ vertauscht sind (*Systemeinstellungen → Tastatur → Tastaturkurzbefehle →
+Sondertasten*).
+
+### Aufnehmen
+
+⌃⌥W drücken, Rechteck aufziehen, loslassen, mit ⌘V einfügen. **Esc** bricht die Auswahl ab. Für ein Fenster ⌃⌥E
+drücken und das hervorgehobene Fenster anklicken.
+
+### Zeitversetzt (Menüs und Tooltips)
+
+⌃⌥T drücken (oder *Aufnahmeverzögerung* einstellen und ⌃⌥W), Bereich wählen, dann das Menü öffnen. Ein leuchtender
+Rahmen markiert den Bereich; aufgenommen wird nach Ablauf. Das Countdown-Fenster erscheint möglichst außerhalb,
+lässt sich verschieben und merkt sich die Position. *Sofort aufnehmen* nimmt direkt auf, *Aufnahme abbrechen* bricht
+ab; ein Klick auf das Fenster schließt ein geöffnetes Menü.
+
+### Text, Analyse und Suche
+
+- **⌃⌥O (Text extrahieren, Texterkennung):** Bereich wählen; der *darin sichtbare Text* wird gelesen und als
+  Text kopiert, nicht als Bild, etwa aus einem Video, einem Scan oder einer Fehlermeldung. Ein kleines Fenster zeigt
+  Fortschritt und Ergebnis. Es startet sofort, ohne Aufnahmeverzögerung; gespeichert wird nichts. Mit ⌘V einfügen.
+- **⌃⌥I:** wie gewohnt aufnehmen und Beschreibung, Fakten, Links und Text ansehen.
+- **⌃⌥V:** dasselbe für ein anderswo kopiertes Bild.
+- **⌃⌥F:** den Verlauf durchsuchen, zum Beispiel `Rechnung gestern`. Alle Wörter müssen passen; ähnliche Wörter
+  werden in Titeln und Schlagwörtern gefunden.
+
+### Speichern
+
+*Als Datei speichern* aktivieren und Ordner wählen (Standard `~/Pictures/MacSnip`). Jedes gespeicherte Bild erhält
+eine eigene `<Name>.metadaten.json`.
 
 ### Bildverlauf
 
 *Einstellungen → Verlauf*: *Lokalen Bildverlauf führen* einschalten, optional *Auch Bilder aus der Zwischenablage
-aufnehmen*. Maximale Anzahl, Größe (nie mehr als 5 % der Festplatte) und Aufbewahrungsdauer festlegen.
-*Bildverlauf…* im Menü öffnet den Browser mit Suche, Filtern sowie Beschreibung, Fakten, Links und erkanntem Text
-je Bild. Fragt macOS wegen des Einsetzens nach, MacSnip unter *Datenschutz & Sicherheit → Aus anderen Apps
-einsetzen* erlauben. Jedes gespeicherte Bild erhält eine eigene
-`<Name>.metadaten.json`. Aus der Vorschau nach der Aufnahme lässt sich das Bild teilen oder in ein anderes
-Programm ziehen. Ein Klick auf das Teilen-Symbol sendet nur das Bild; das Menü bietet zusätzlich *mit
-Beschreibung*, *mit erkanntem Text*, *eingebettete Metadaten* (Titel, Beschreibung und Schlagwörter im PNG) und ein
-*ZIP-Paket* (Bild, Textdatei, vollständige JSON) oder kopiert den Text. Ob das Zielprogramm den Text anzeigt oder
-eingebettete Metadaten behält, hängt von diesem Programm ab.
+aufnehmen*; Anzahl, Größe (nie mehr als 5 % der Festplatte) und Dauer festlegen. Fragt macOS wegen des Einsetzens
+nach, MacSnip unter *Datenschutz & Sicherheit → Aus anderen Apps einsetzen* erlauben.
+
+### Teilen
+
+Ein Klick auf das Teilen-Symbol sendet nur das Bild. Das Menü bietet *mit Beschreibung*, *mit erkanntem Text*,
+*eingebettete Metadaten* und ein *ZIP-Paket* oder kopiert den Text. Die Vorschau lässt sich auch in ein anderes
+Programm ziehen. Ob das Ziel Text anzeigt oder Metadaten behält, hängt von ihm ab.

@@ -9,8 +9,8 @@ Setup: [SIGNING.md](SIGNING.md) and [NOTARIZATION.md](NOTARIZATION.md). Signing 
 2. `make release` runs doctor, signing check, tests, build, sign, app notarization, DMG, DMG
    notarization, optional PKG and verification. It stops at the first failure and publishes nothing.
 3. Review `dist/RELEASE-REPORT.md` and test the DMG on a Mac.
-4. Publishing is done by pushing the version tag (see *GitHub Actions*). `make publish` remains for uploading a
-local build to a draft of an already existing tag whose pipeline did not publish.
+4. Publish by pushing the version tag (*GitHub Actions* below). `make publish` is only for uploading a local build
+   to the draft of an already existing tag whose pipeline did not publish.
 
 Universal build: `APP_ARCHITECTURE=universal make release` (publish with the same variable).
 
@@ -24,13 +24,7 @@ make dmg notarize verify-release
 
 ## Release notes
 
-Write `docs/releases/v<version>.md` (German and English) and commit it before tagging. After `make publish`:
-
-```bash
-gh release edit v<version> --notes-file docs/releases/v<version>.md
-```
-
-Then publish it.
+Write `docs/releases/v<version>.md` (German and English) and commit it before tagging; the pipeline uses it.
 
 ## Output
 
@@ -65,16 +59,15 @@ git tag -a vX.Y.Z -m "MacSnip X.Y.Z" && git push origin vX.Y.Z
 Everything else is automatic. **A pushed tag publishes a public release.** The tag must equal the version in
 `project.yml` and be part of `main`. Without release notes file, notes are generated.
 
-For a review before publication, push no tag trigger by hand: create the tag on GitHub only when you intend to
-publish, or use `make release` and `make publish` locally. The manual `draft`/`publish` dispatches need an existing
-tag and are meant for repeating a failed release.
+A tag publishes without review. To look at the files first, use `make release` (local, publishes nothing). The
+manual `draft` and `publish` dispatches need an existing tag and are meant for repeating a failed release.
 
-Do not combine the tag with `make publish`: the pipeline creates the release itself.
+Do not combine a tag with `make publish`: the pipeline creates the release itself.
 
 ## Installation for users
 
-Open the DMG, drag MacSnip onto *Applications*, eject, start it and grant Screen Recording. With a PKG, run the
-installer.
+With Homebrew ([HOMEBREW.md](HOMEBREW.md)), or open the DMG, drag MacSnip onto *Applications*, eject, start it and
+grant Screen Recording.
 
 ## Troubleshooting
 
@@ -84,5 +77,6 @@ installer.
 | `create-dmg` layout missing | allow the terminal to control Finder; see `build.noindex/create-dmg.log`. A plain DMG is the fallback |
 | `NOT RELEASABLE` | see the failed rows and `dist/notarization/verification.log` |
 | release already published | publish a new version instead |
-| pipeline failed before publishing | fix the cause, then *Re-run failed jobs* |
+| pipeline failed, cause outside the repository | fix it, then *Re-run failed jobs* |
+| pipeline failed, fix needs a commit | a re-run uses the old commit: move the tag only if no release exists, otherwise release a new version |
 | Homebrew update failed | [HOMEBREW.md](HOMEBREW.md#recovery) |

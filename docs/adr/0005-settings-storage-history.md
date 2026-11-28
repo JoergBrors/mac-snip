@@ -5,12 +5,12 @@ Status: accepted (2026-11-28); history decision superseded by [ADR 0012](0012-im
 ## Decision
 
 Settings are one versioned JSON value in UserDefaults, decoded tolerantly with migrations. The output folder is a
-bookmark. Files are written without overwriting. History is opt-in, metadata only, in a JSON file. Clipboard and
-file output are independent. No image data is stored in UserDefaults or history.
+bookmark. Files are written without overwriting. ~~History is opt-in, metadata only, in a JSON file.~~ (now the image library of ADR 0012) Clipboard and
+file output are independent. No image data is stored in UserDefaults.
 
 ## Alternatives
 
-One UserDefaults key per setting (harder to migrate); SQLite (unnecessary for at most 500 entries).
+One UserDefaults key per setting (harder to migrate); SQLite (unnecessary).
 
 ## Consequences
 

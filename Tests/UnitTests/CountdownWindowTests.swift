@@ -76,6 +76,15 @@ final class CountdownWindowTests: XCTestCase {
         XCTAssertEqual(try panel().frame.origin, target)
     }
 
+    func testResultPanelStaysVisibleWhileAnotherAppIsActive() {
+        let panel = AnalysisPanel.make(NSViewController(nibName: nil, bundle: nil).withEmptyView())
+        defer { panel.close() }
+        XCTAssertFalse(panel.hidesOnDeactivate)
+        XCTAssertEqual(panel.level, .floating)
+        XCTAssertTrue(panel.styleMask.contains(.nonactivatingPanel))
+        XCTAssertTrue(panel.collectionBehavior.contains(.fullScreenAuxiliary))
+    }
+
     func testWindowAvoidsTheCaptureArea() throws {
         let visible = try XCTUnwrap(NSScreen.main).visibleFrame
         let area = CGRect(x: visible.minX, y: visible.midY, width: visible.width, height: visible.height / 2)
@@ -84,5 +93,12 @@ final class CountdownWindowTests: XCTestCase {
         controller.update(remaining: 5)
         defer { controller.hide() }
         XCTAssertFalse(try panel().frame.intersects(area))
+    }
+}
+
+private extension NSViewController {
+    func withEmptyView() -> NSViewController {
+        view = NSView(frame: NSRect(x: 0, y: 0, width: 10, height: 10))
+        return self
     }
 }

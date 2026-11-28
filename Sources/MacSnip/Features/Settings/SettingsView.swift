@@ -24,6 +24,8 @@ struct SettingsView: View {
                 .tabItem { Label(L10n.t("settings.general"), systemImage: "gearshape") }
             CaptureTab(model: model)
                 .tabItem { Label(L10n.t("settings.capture"), systemImage: "viewfinder") }
+            ShortcutsTab(model: model)
+                .tabItem { Label(L10n.t("settings.shortcuts"), systemImage: "keyboard") }
             OutputTab(model: model)
                 .tabItem { Label(L10n.t("settings.output"), systemImage: "square.and.arrow.down") }
             HistoryTab(model: model, actions: history)
@@ -31,7 +33,7 @@ struct SettingsView: View {
             PrivacyTab(model: model)
                 .tabItem { Label(L10n.t("settings.privacy"), systemImage: "hand.raised") }
         }
-        .frame(width: 580, height: 520)
+        .frame(width: 620, height: 540)
     }
 }
 
@@ -89,19 +91,6 @@ private struct CaptureTab: View {
 
     var body: some View {
         Form {
-            Section(L10n.t("settings.shortcut")) {
-                HStack {
-                    HotkeyRecorder(
-                        shortcut: model.settings.shortcut,
-                        onChange: { model.setShortcut($0) },
-                        onRecordingChanged: { model.hotkeyRecordingHandler?($0) })
-                        .frame(width: 170, height: 26)
-                    Button(L10n.t("settings.shortcut.reset")) { model.resetShortcut() }
-                        .disabled(model.settings.shortcut == .defaultShortcut)
-                }
-                if let e = model.shortcutError { Text(e).font(.caption).foregroundStyle(.red) }
-                Text(L10n.t("settings.shortcut.help")).font(.caption).foregroundStyle(.secondary)
-            }
             Section {
                 Picker(L10n.t("settings.defaultMode"), selection: $model.settings.defaultMode) {
                     ForEach(CaptureMode.allCases, id: \.self) { Text(L10n.t($0.titleKey)).tag($0) }
@@ -141,6 +130,49 @@ private struct CaptureTab: View {
 
     private func delayTitle(_ s: Int) -> String {
         s == 0 ? L10n.t("delay.none") : L10n.t("delay.seconds", s)
+    }
+}
+
+private struct ShortcutsTab: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(HotkeyAction.allCases, id: \.self) { row($0) }
+            }
+            Section {
+                Text(L10n.t("settings.shortcut.help")).font(.caption).foregroundStyle(.secondary)
+                Text(L10n.t("hotkey.help", HotkeyAction.fallbackDelay)).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    @ViewBuilder private func row(_ action: HotkeyAction) -> some View {
+        let title = L10n.t(action.titleKey)
+        let enabled = !model.settings.disabledShortcuts.contains(action.rawValue)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Toggle(title, isOn: Binding(get: { enabled },
+                                            set: { model.setShortcutEnabled($0, for: action) }))
+                    .toggleStyle(.checkbox)
+                Spacer()
+                HotkeyRecorder(
+                    shortcut: model.settings.shortcut(for: action) ?? action.defaultShortcut,
+                    onChange: { model.setShortcut($0, for: action) },
+                    onRecordingChanged: { model.hotkeyRecordingHandler?($0) },
+                    label: title)
+                    .frame(width: 140, height: 24)
+                    .disabled(!enabled)
+                    .opacity(enabled ? 1 : 0.4)
+                Button { model.resetShortcut(action) } label: { Image(systemName: "arrow.uturn.backward") }
+                    .help(L10n.t("settings.shortcut.reset"))
+                    .accessibilityLabel("\(L10n.t("settings.shortcut.reset")): \(title)")
+                    .disabled(model.settings.shortcut(for: action) == action.defaultShortcut)
+            }
+            if let error = model.shortcutErrors[action] { Text(error).font(.caption).foregroundStyle(.red) }
+        }
     }
 }
 

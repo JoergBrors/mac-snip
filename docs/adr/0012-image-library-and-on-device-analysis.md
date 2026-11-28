@@ -1,6 +1,6 @@
 # ADR 0012: Opt-in image library with on-device analysis
 
-Status: accepted (2026-11-28); replaces the history part of [ADR 0005](0005-settings-storage-history.md)
+Status: accepted (2026-11-28), extended by [ADR 0016](0016-on-demand-actions-and-smart-search.md); replaces the history part of [ADR 0005](0005-settings-storage-history.md)
 
 ## Context
 
@@ -35,6 +35,6 @@ SQLite or Core Data (not needed for a few thousand entries); keeping PNGs (sever
 
 ## Consequences
 
-The library can contain confidential material, unencrypted beyond FileVault. `metadaten.json` carries recognized
+The library can contain confidential material, unencrypted beyond FileVault. The `.metadaten.json` files carry recognized
 text into synced folders. Model output may be wrong. macOS may ask before MacSnip reads the clipboard. The former
 metadata-only history file `history.json` is no longer read.

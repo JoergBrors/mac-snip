@@ -19,6 +19,11 @@ remain for review and repetition.
 No approval at all (rejected by default: a pushed tag alone would use the signing certificate); pull request with
 automatic merge (more repository configuration, no human review either).
 
+## Experience
+
+Release 1.3.0 was the first complete run. The first attempt stopped before signing (different OpenSSL output on the
+runner); nothing was published, and the tag was moved after the fix.
+
 ## Consequences
 
 A pushed tag publishes. There is no review of release files or cask before users receive them. A faulty release is

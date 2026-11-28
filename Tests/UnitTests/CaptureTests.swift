@@ -166,6 +166,47 @@ final class CaptureCoordinatorTests: XCTestCase {
         XCTAssertTrue(log.events.isEmpty)
     }
 
+    func testExtractTextNeitherCopiesImageNorSavesNorRecords() async {
+        settings.settings.autoSave = true
+        var extracted = 0
+        coordinator.hooks.extractText = { _ in extracted += 1 }
+        XCTAssertTrue(coordinator.start(mode: .region, purpose: .extractText))
+        await coordinator.waitUntilIdle()
+        XCTAssertEqual(extracted, 1)
+        XCTAssertEqual(clipboard.images, 0)
+        XCTAssertTrue(storage.requests.isEmpty)
+        XCTAssertTrue(recorder.records.isEmpty)
+        XCTAssertTrue(results.isEmpty)
+        XCTAssertEqual(coordinator.state, .idle)
+    }
+
+    func testExtractTextIgnoresTheScreenshotDelay() async {
+        settings.settings.delaySeconds = 10
+        for timing in DelayTiming.allCases {
+            settings.settings.delayTiming = timing
+            XCTAssertTrue(coordinator.start(mode: .region, purpose: .extractText))
+            await coordinator.waitUntilIdle()
+        }
+        XCTAssertTrue(ticks.isEmpty)
+    }
+
+    func testCaptureAndAnalyzeExportsAndRequestsAnalysis() async {
+        var analyzed = 0
+        coordinator.hooks.analyze = { _ in analyzed += 1 }
+        XCTAssertTrue(coordinator.start(mode: .region, purpose: .analyze))
+        await coordinator.waitUntilIdle()
+        XCTAssertEqual(analyzed, 1)
+        XCTAssertEqual(clipboard.images, 1)
+        await run()
+        XCTAssertEqual(analyzed, 1, "a normal capture requests no analysis")
+    }
+
+    func testDelayOverrideForDelayedShortcut() async {
+        XCTAssertTrue(coordinator.start(mode: .region, delayOverride: 2))
+        await coordinator.waitUntilIdle()
+        XCTAssertEqual(log.events, ["select", "tick2", "tick1", "tick0", "capture"])
+    }
+
     func testDelayBeforeSelection() async {
         settings.settings.delaySeconds = 1
         settings.settings.delayTiming = .beforeSelection
@@ -183,11 +224,11 @@ final class CaptureCoordinatorTests: XCTestCase {
 
     func testSecondShortcutPressCancelsCountdown() async {
         settings.settings.delaySeconds = 60
-        coordinator.toggle(defaultMode: .region)
+        coordinator.toggle(mode: .region)
         while ticks.isEmpty { await Task.yield() }
         let pending = Task { await coordinator.waitUntilIdle() }
         await Task.yield()
-        coordinator.toggle(defaultMode: .region)
+        coordinator.toggle(mode: .region)
         await pending.value
         XCTAssertFalse(coordinator.isBusy)
         XCTAssertFalse(log.events.contains("capture"))

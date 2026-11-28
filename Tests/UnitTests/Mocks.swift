@@ -114,7 +114,10 @@ final class MockStorage: FileStoring, @unchecked Sendable {
 }
 
 @MainActor final class MockHotkeyBackend: HotkeyBackend {
-    var eventHandler: ((HotkeyEvent) -> Void)?
+    var eventHandler: ((Int, HotkeyEvent) -> Void)?
+    func send(_ keyCode: UInt32, _ event: HotkeyEvent) {
+        if let token = active.first(where: { $0.value == keyCode })?.key { eventHandler?(token, event) }
+    }
     var statusForKey: [UInt32: Int32] = [:]
     var active: [Int: UInt32] = [:]
     var registerCalls = 0

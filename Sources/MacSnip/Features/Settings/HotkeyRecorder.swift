@@ -7,11 +7,12 @@ struct HotkeyRecorder: NSViewRepresentable {
     var shortcut: Shortcut
     var onChange: (Shortcut) -> Void
     var onRecordingChanged: (Bool) -> Void
+    var label = ""
 
     func makeNSView(context: Context) -> RecorderView {
         let v = RecorderView()
         v.setAccessibilityRole(.button)
-        v.setAccessibilityLabel(L10n.t("settings.shortcut"))
+        v.setAccessibilityLabel(label)
         return v
     }
 

@@ -16,6 +16,9 @@ final class AppCoordinator {
     private let librarian: LibraryService
     private var clipboardMonitor: ClipboardMonitor!
     private var browserWindow: NSWindow?
+    private var browserModel: LibraryBrowserModel?
+    private var analysisWindow: NSWindow?
+    private let analysisModel = AnalysisModel()
     private var aboutWindow: NSWindow?
     private var cancellables: Set<AnyCancellable> = []
     private let notifications = NotificationService()
@@ -63,13 +66,17 @@ final class AppCoordinator {
         if !settings.settings.hasCompletedOnboarding || permissions.refresh() != .granted {
             showOnboarding()
         }
+        Task.detached(priority: .utility) {
+            try? await Task.sleep(for: .seconds(3)) // after the app has settled
+            VisionExtractor.warmUp()
+        }
         LoggingService.shared.info("MacSnip started")
     }
 
     func stop() {
         clipboardMonitor?.setEnabled(false)
         capture.cancel()
-        hotkey.unregister()
+        hotkey.unregisterAll()
         hotkeyBackend.shutdown()
     }
 
@@ -91,6 +98,7 @@ final class AppCoordinator {
 
         let actions = MenuActions(
             capture: { [weak self] mode in self?.startCapture(mode) },
+            perform: { [weak self] action in self?.perform(action) },
             setDelay: { [weak self] in self?.settings.settings.delaySeconds = $0 },
             customDelay: { [weak self] in self?.promptCustomDelay() },
             toggleClipboard: { [weak self] in self?.settings.settings.copyToClipboard.toggle() },
@@ -100,7 +108,6 @@ final class AppCoordinator {
             openURL: { NSWorkspace.shared.open($0) },
             openLast: { [weak self] in if let u = self?.recentFiles.first { NSWorkspace.shared.open(u) } },
             cancel: { [weak self] in self?.capture.cancel() },
-            browser: { [weak self] in self?.showBrowser() },
             settings: { [weak self] in self?.showSettings() },
             about: { [weak self] in self?.showAbout() },
             quit: { NSApp.terminate(nil) })
@@ -115,6 +122,8 @@ final class AppCoordinator {
             countdown: { [weak self] remaining in self?.countdownChanged(remaining) },
             highlight: { [weak self] rect in self?.highlightChanged(rect) },
             finished: { [weak self] result in self?.captureFinished(result) },
+            analyze: { [weak self] shot in self?.showAnalysis(of: shot.image) },
+            extractText: { [weak self] shot in self?.extractText(from: shot.image) },
             failed: { [weak self] error in self?.presentError(error) },
             permissionNeeded: { [weak self] in
                 self?.settings.refreshSystemState()
@@ -123,20 +132,108 @@ final class AppCoordinator {
     }
 
     private func registerHotkey() {
-        hotkey.onTrigger = { [weak self] in
-            guard let self else { return }
-            capture.toggle(defaultMode: settings.settings.defaultMode)
+        hotkey.onTrigger = { [weak self] action in self?.perform(action) }
+        settings.hotkeyApplier = { [weak self] changed in
+            self?.hotkey.apply(changed.activeShortcuts.bindings) ?? [:]
         }
-        settings.hotkeyApplier = { [weak self] shortcut in try self?.hotkey.register(shortcut) }
         settings.hotkeyRecordingHandler = { [weak self] recording in
             guard let self else { return }
-            if recording { hotkey.unregister() } else { try? hotkey.register(settings.settings.shortcut) }
+            if recording { hotkey.unregisterAll() } else { hotkey.apply(settings.settings.activeShortcuts.bindings) }
         }
-        do {
-            try hotkey.register(settings.settings.shortcut)
-        } catch {
-            settings.shortcutError = error.localizedDescription
-            presentMessage(title: L10n.t("error.hotkeyTitle"), text: error.localizedDescription)
+        let active = settings.settings.activeShortcuts
+        var errors = hotkey.apply(active.bindings)
+        for action in active.duplicates { errors[action] = .conflict }
+        guard !errors.isEmpty else { return }
+        settings.shortcutErrors = errors.mapValues(\.localizedDescription)
+        let lines = HotkeyAction.allCases.compactMap { action in
+            errors[action].map { "\(L10n.t(action.titleKey)): \($0.localizedDescription)" }
+        }
+        presentMessage(title: L10n.t("error.hotkeyTitle"), text: lines.joined(separator: "\n"))
+    }
+
+    /// Runs the function of a global shortcut or its menu entry. Capture actions cancel a running capture.
+    private func perform(_ action: HotkeyAction) {
+        switch action {
+        case .region: capture.toggle(mode: settings.settings.defaultMode)
+        case .window: capture.toggle(mode: .window)
+        case .screen: capture.toggle(mode: .screen)
+        case .allScreens: capture.toggle(mode: .allScreens)
+        case .repeatLast: capture.toggle(mode: .repeatLast)
+        case .delayed:
+            let delay = settings.settings.delaySeconds
+            capture.toggle(mode: .region, delayOverride: delay > 0 ? delay : HotkeyAction.fallbackDelay)
+        case .extractText: capture.toggle(mode: .region, purpose: .extractText)
+        case .captureAndAnalyze: capture.toggle(mode: .region, purpose: .analyze)
+        case .analyzeClipboard: analyzeClipboard()
+        case .openLibrary: showBrowser()
+        case .searchLibrary:
+            showBrowser()
+            browserModel?.focusSearch()
+        }
+    }
+
+    // MARK: On-demand analysis
+
+    private func analyzeClipboard() {
+        guard let image = ClipboardMonitor.image(from: .general) else {
+            presentMessage(title: L10n.t("analysis.title"), text: L10n.t("analysis.noClipboardImage"))
+            return
+        }
+        showAnalysis(of: image)
+    }
+
+    private func showAnalysis(of image: CGImage) {
+        let generation = analysisModel.begin(image)
+        showAnalysisWindow()
+        let box = ImageBox(image: image)
+        Task { [weak self] in
+            guard let self else { return }
+            let analysis = await librarian.analysis(for: box)
+            analysisModel.finish(.analysis(analysis), generation: generation)
+        }
+    }
+
+    /// Recognizes the text on the device and puts it on the clipboard.
+    private func extractText(from image: CGImage) {
+        let generation = analysisModel.begin(image, content: .recognizing)
+        showAnalysisWindow(activate: false) // the user keeps working and pastes with Command+V
+        let box = ImageBox(image: image)
+        Task { [weak self] in
+            let text = await Task.detached(priority: .userInitiated) { VisionExtractor.recognizeText(box.image) }.value
+            guard let self else { return }
+            if !text.isEmpty { // an empty result leaves the clipboard untouched
+                do { try clipboard.copyText(text) } catch { presentError(error) }
+            }
+            analysisModel.finish(.text(text), generation: generation)
+        }
+    }
+
+    private func showAnalysisWindow(activate: Bool = true) {
+        if analysisWindow == nil {
+            let sharing = ShareController(encoder: encoder, clipboard: clipboard) { [librarian] in
+                await librarian.analysis(for: $0)
+            }
+            let view = AnalysisView(
+                model: analysisModel,
+                copy: { [weak self] text in try? self?.clipboard.copyText(text) },
+                share: { [weak self] action, analysis in
+                    guard let self, let image = analysisModel.image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+                    else { return }
+                    let window = analysisWindow
+                    Task {
+                        await sharing.perform(action, image: ImageBox(image: image), file: nil, analysis: analysis) {
+                            window?.contentView
+                        }
+                    }
+                })
+            analysisWindow = AnalysisPanel.make(NSHostingController(rootView: view))
+        }
+        analysisWindow?.title = L10n.t("analysis.title")
+        if activate {
+            NSApp.activate()
+            analysisWindow?.makeKeyAndOrderFront(nil)
+        } else {
+            analysisWindow?.orderFrontRegardless()
         }
     }
 
@@ -243,6 +340,7 @@ final class AppCoordinator {
             let sharing = ShareController(encoder: encoder, clipboard: clipboard) { await librarian.analysis(for: $0) }
             let model = LibraryBrowserModel(library: library, librarian: librarian, clipboard: clipboard,
                                             encoder: encoder, sharing: sharing)
+            browserModel = model
             let view = LibraryBrowserView(model: model, settings: settings)
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable]

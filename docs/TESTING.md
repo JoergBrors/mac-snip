@@ -4,6 +4,11 @@
 permission. `make uitest` runs the GUI launch test on a logged-in Mac (not part of CI).
 Current results are recorded in [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md).
 
+## Manual checks for the shortcuts
+
+Press each of ⌃⌥W, E, R, A, T, D, H, F, O, I, V in another application and confirm the function
+(table in the [user guide](USER-GUIDE.md#shortcuts)); change one, disable one, and provoke a conflict.
+
 ## Checklist
 
 | Command | Runs | Needs |
@@ -13,7 +18,7 @@ Current results are recorded in [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STA
 
 Screenshots are saved to `build.noindex/screenshots/`, embedded in the report and attached to the Xcode result
 bundle; CI uploads them as the artifact *checklist*. Interface images (overlay, frame, countdown, preview,
-onboarding, settings) are rendered from MacSnip's own views, so they need no permission, contain no screen content
+onboarding, settings, history browser, analysis, about) are rendered from MacSnip's own views, so they need no permission, contain no screen content
 and do not reproduce materials or window chrome. `live-…` images are real captures of the test windows.
 
 Both write `build.noindex/CHECKLIST-REPORT.md`; add `UPDATE_DOC=1` to update the table below. The *Manual result*
@@ -30,7 +35,7 @@ automated, interaction with the app or third-party software is not; **simulated*
 because that would require Accessibility permission to control them.
 
 <!-- checklist:begin -->
-Last automated run: 2026-11-28, commit `0233d25` with local changes.
+Last automated run: 2026-11-28, commit `aab9fc7` with local changes.
 
 | # | Check | Coverage | Automated result | Still by hand | Manual result |
 | --- | --- | --- | --- | --- | --- |
@@ -39,13 +44,13 @@ Last automated run: 2026-11-28, commit `0233d25` with local changes.
 | 3 | Capture shortcut while Microsoft Teams is active | partial | passed | press the shortcut in Teams | not run |
 | 4 | Paste into Microsoft Word | partial | passed | paste in Word | not run |
 | 5 | Paste into Microsoft Outlook | partial | passed | paste in Outlook | not run |
-| 6 | Context menu with 5 s delay | live | passed | open a real context menu | not run |
-| 7 | Tooltip with 3 s delay | live | passed | show a real tooltip | not run |
-| 8 | Selection overlay absent from image | live | passed | – | not run |
-| 9 | Countdown panel and frame absent from image | live | passed | – | not run |
-| 10 | Capture on external monitor | live | passed | – | not run |
-| 11 | Capture across two monitors | live | passed | – | not run |
-| 12 | Retina plus non-Retina displays | live | passed | – | not run |
+| 6 | Context menu with 5 s delay | live | logic passed, real check skipped (live checks not requested (make check-live)) | open a real context menu | not run |
+| 7 | Tooltip with 3 s delay | live | logic passed, real check skipped (live checks not requested (make check-live)) | show a real tooltip | not run |
+| 8 | Selection overlay absent from image | live | skipped (live checks not requested (make check-live)) | – | not run |
+| 9 | Countdown panel and frame absent from image | live | skipped (live checks not requested (make check-live)) | – | not run |
+| 10 | Capture on external monitor | live | logic passed, real check skipped (live checks not requested (make check-live)) | – | not run |
+| 11 | Capture across two monitors | live | logic passed, real check skipped (live checks not requested (make check-live)) | – | not run |
+| 12 | Retina plus non-Retina displays | live | logic passed, real check skipped (live checks not requested (make check-live)) | – | not run |
 | 13 | Escape cancels selection | full | passed | – | not run |
 | 14 | Cancel during countdown (menu and shortcut) | partial | passed | click the menu entry | not run |
 | 15 | Change screenshot folder | partial | passed | use the folder dialog | not run |
@@ -54,6 +59,6 @@ Last automated run: 2026-11-28, commit `0233d25` with local changes.
 | 18 | Revoke Screen Recording permission | simulated | passed | revoke it in System Settings | not run |
 | 19 | Disconnect storage drive | full | passed | – | not run |
 | 20 | Launch at login | manual | manual only | enable it, log out and in | not run |
-| 21 | Window capture with and without shadow | live | passed | judge the appearance | not run |
+| 21 | Window capture with and without shadow | live | skipped (live checks not requested (make check-live)) | judge the appearance | not run |
 | 22 | Paste into Slack, a browser and Preview | partial | passed | paste in each app | not run |
 <!-- checklist:end -->

@@ -45,8 +45,10 @@ final class SystemIntegrationTests: XCTestCase {
         let service = HotkeyService(backend: backend)
         // An unlikely combination (F11 with all modifiers) to avoid clashing with the developer's setup.
         let all = Shortcut.command | Shortcut.option | Shortcut.control | Shortcut.shift
-        try service.register(Shortcut(keyCode: 103, modifiers: all))
-        XCTAssertNotNil(service.registeredShortcut)
-        service.unregister()
+        let errors = service.apply([.region: Shortcut(keyCode: 103, modifiers: all),
+                                    .window: Shortcut(keyCode: 111, modifiers: all)])
+        XCTAssertTrue(errors.isEmpty)
+        XCTAssertEqual(service.registered.count, 2)
+        service.unregisterAll()
     }
 }

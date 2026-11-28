@@ -20,6 +20,7 @@ final class ClosureMenuItem: NSMenuItem {
 
 struct MenuActions {
     var capture: (CaptureMode) -> Void
+    var perform: (HotkeyAction) -> Void
     var setDelay: (Int) -> Void
     var customDelay: () -> Void
     var toggleClipboard: () -> Void
@@ -29,7 +30,6 @@ struct MenuActions {
     var openURL: (URL) -> Void
     var openLast: () -> Void
     var cancel: () -> Void
-    var browser: () -> Void
     var settings: () -> Void
     var about: () -> Void
     var quit: () -> Void
@@ -73,15 +73,24 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         header.isEnabled = false
         menu.addItem(header)
 
-        let sc = s.shortcut
-        menu.addItem(ClosureMenuItem(title: L10n.t("menu.captureRegion"), key: sc.localizedKeyName.count == 1 ? sc.localizedKeyName.lowercased() : "",
-                                     modifiers: modifierFlags(sc)) { [actions] in actions.capture(.region) })
-        menu.addItem(ClosureMenuItem(title: L10n.t("menu.captureWindow")) { [actions] in actions.capture(.window) })
-        menu.addItem(ClosureMenuItem(title: L10n.t("menu.captureScreen")) { [actions] in actions.capture(.screen) })
-        menu.addItem(ClosureMenuItem(title: L10n.t("menu.captureAllScreens")) { [actions] in actions.capture(.allScreens) })
-        menu.addItem(ClosureMenuItem(title: L10n.t("menu.repeatLast"), enabled: model.lastCapture != nil) { [actions] in
-            actions.capture(.repeatLast)
-        })
+        /// Menu entry of an action, showing its global shortcut.
+        func entry(_ title: String, _ action: HotkeyAction, enabled: Bool = true,
+                   run: @escaping () -> Void) -> NSMenuItem {
+            let shortcut = s.shortcut(for: action)
+            let key = shortcut?.localizedKeyName ?? ""
+            return ClosureMenuItem(title: title, key: key.count == 1 ? key.lowercased() : "",
+                                   modifiers: shortcut.map(modifierFlags) ?? [], enabled: enabled, handler: run)
+        }
+        menu.addItem(entry(L10n.t("menu.captureRegion"), .region) { [actions] in actions.capture(.region) })
+        menu.addItem(entry(L10n.t("menu.captureWindow"), .window) { [actions] in actions.capture(.window) })
+        menu.addItem(entry(L10n.t("menu.captureScreen"), .screen) { [actions] in actions.capture(.screen) })
+        menu.addItem(entry(L10n.t("menu.captureAllScreens"), .allScreens) { [actions] in actions.capture(.allScreens) })
+        for action in [HotkeyAction.delayed, .repeatLast, .extractText, .captureAndAnalyze, .analyzeClipboard] {
+            menu.addItem(entry(L10n.t(action.titleKey), action,
+                               enabled: action != .repeatLast || model.lastCapture != nil) { [actions] in
+                actions.perform(action)
+            })
+        }
         menu.addItem(.separator())
 
         let delayItem = NSMenuItem(title: L10n.t("menu.delay"), action: nil, keyEquivalent: "")
@@ -121,7 +130,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
         recentItem.submenu = recentMenu
         menu.addItem(recentItem)
-        menu.addItem(ClosureMenuItem(title: L10n.t("menu.browser")) { [actions] in actions.browser() })
+        for action in [HotkeyAction.openLibrary, .searchLibrary] {
+            let shortcut = s.shortcut(for: action)
+            menu.addItem(ClosureMenuItem(
+                title: L10n.t(action == .openLibrary ? "menu.browser" : action.titleKey),
+                key: shortcut.map { $0.localizedKeyName.count == 1 ? $0.localizedKeyName.lowercased() : "" } ?? "",
+                modifiers: shortcut.map(modifierFlags) ?? []) { [actions] in actions.perform(action) })
+        }
         menu.addItem(ClosureMenuItem(title: L10n.t("menu.openLast"), enabled: !recent.isEmpty) { [actions] in actions.openLast() })
         menu.addItem(ClosureMenuItem(title: L10n.t("menu.cancel"), enabled: isBusy()) { [actions] in actions.cancel() })
         menu.addItem(.separator())

@@ -13,7 +13,7 @@ final class SettingsModel: ObservableObject {
             if valid.appearance != oldValue.appearance { applyAppearance() }
         }
     }
-    @Published var shortcutError: String?
+    @Published var shortcutErrors: [HotkeyAction: String] = [:]
     @Published var folderDisplayPath: String
     @Published var launchStatus: LaunchAtLoginStatus
     @Published var launchError: String?
@@ -24,9 +24,9 @@ final class SettingsModel: ObservableObject {
     private let launchService: LaunchAtLoginServicing
     private let permissions: PermissionsServicing
 
-    /// Applies a new global shortcut (registers it with the system); throws on conflicts.
-    var hotkeyApplier: ((Shortcut) throws -> Void)?
-    /// Suspends/resumes the global shortcut while the recorder is capturing key presses.
+    /// Registers the shortcuts of the given settings with the system; returns the ones that failed.
+    var hotkeyApplier: ((AppSettings) -> [HotkeyAction: HotkeyError])?
+    /// Suspends/resumes the global shortcuts while a recorder is capturing key presses.
     var hotkeyRecordingHandler: ((Bool) -> Void)?
 
     init(repository: SettingsRepository, bookmarks: BookmarkServicing,
@@ -61,20 +61,38 @@ final class SettingsModel: ObservableObject {
         }
     }
 
-    // MARK: Shortcut
+    // MARK: Shortcuts
 
-    func setShortcut(_ shortcut: Shortcut) {
-        do {
-            try hotkeyApplier?(shortcut)
-            settings.shortcut = shortcut
-            shortcutError = nil
-        } catch {
-            shortcutError = error.localizedDescription
-            // Restore the previous registration (the applier already re-registered it on failure).
+    /// Changes one shortcut. Combinations used by another action or refused by the system are not saved.
+    func setShortcut(_ shortcut: Shortcut, for action: HotkeyAction) {
+        if let other = HotkeyAction.allCases.first(where: { $0 != action && settings.shortcut(for: $0) == shortcut }) {
+            shortcutErrors[action] = L10n.t("hotkey.usedBy", L10n.t(other.titleKey))
+            return
+        }
+        var changed = settings
+        changed.setShortcut(shortcut, for: action)
+        if let error = hotkeyApplier?(changed)[action] {
+            shortcutErrors[action] = error.localizedDescription
+            _ = hotkeyApplier?(settings) // keep what was active before
+            return
+        }
+        shortcutErrors[action] = nil
+        settings = changed
+    }
+
+    func setShortcutEnabled(_ enabled: Bool, for action: HotkeyAction) {
+        if enabled {
+            var changed = settings
+            changed.disabledShortcuts.removeAll { $0 == action.rawValue }
+            if let value = changed.shortcut(for: action) { setShortcut(value, for: action) }
+        } else {
+            settings.disabledShortcuts.append(action.rawValue)
+            shortcutErrors[action] = nil
+            _ = hotkeyApplier?(settings)
         }
     }
 
-    func resetShortcut() { setShortcut(.defaultShortcut) }
+    func resetShortcut(_ action: HotkeyAction) { setShortcut(action.defaultShortcut, for: action) }
 
     // MARK: Output folder
 

@@ -9,10 +9,30 @@ A lightweight, native macOS screenshot tool for the menu bar. Press **⌃⌥W**,
 - Clipboard and file output (PNG, JPEG, TIFF, HEIC) configured independently
 - Optional image history, also for clipboard images, with on-device descriptions (Vision, Apple Intelligence),
   a browser and at most 5 % disk use; one `.metadaten.json` per saved image
+- Text extraction from the screen, instant analysis and a smart search of the image history
+- Eleven global shortcuts, each changeable ([overview](#shortcuts))
 - Optional preview thumbnail, launch at login
 - English and German; no network access, telemetry or third-party dependencies
 
 Requirements: macOS 14 or newer. Built for Apple Silicon; a Universal Binary is optional.
+
+## Shortcuts
+
+| Shortcut | Function |
+| --- | --- |
+| ⌃⌥W | capture region |
+| ⌃⌥E | capture window |
+| ⌃⌥R | capture screen |
+| ⌃⌥A | capture all screens |
+| ⌃⌥T | delayed capture |
+| ⌃⌥D | repeat last capture |
+| ⌃⌥H | open image history |
+| ⌃⌥F | smart image search |
+| ⌃⌥O | extract text from the screen |
+| ⌃⌥I | capture and analyze |
+| ⌃⌥V | analyze clipboard image |
+
+Change or disable them under *Settings → Shortcuts*. VoiceOver and some window managers use ⌃⌥ too.
 
 ## AI features on your Mac
 
@@ -21,7 +41,8 @@ Turn on the image history (*Settings → History*) and MacSnip turns screenshots
 - **Describes** the picture itself: what kind of image it is, layout, objects and highlights.
 - **Structures** it: title, summary, category, keywords and key facts.
 - **Reads** it: recognized text, links, e-mail addresses, phone numbers, dates and barcodes.
-- **Finds** it again: a browser with full-text search and filters, for captures and, optionally, clipboard images.
+- **Finds** it again: a browser with ranked search that also matches similar words, and filters.
+- **On request** (without the history): extract text, analyze a new capture or the clipboard image.
 - **Passes it on:** one `.metadaten.json` per saved image; share with description or text, with embedded metadata
   or as a ZIP package.
 
@@ -66,11 +87,13 @@ On first launch, grant **Screen Recording** permission, then quit and reopen Mac
 | --- | --- |
 | `make generate` | generate `MacSnip.xcodeproj` |
 | `make build` / `make run` | Debug build in `build.noindex/` / build and launch |
-| `make release` | Release build `dist/MacSnip.app` |
+| `make build-release` | locally signed Release build `dist/MacSnip.app` |
 | `make doctor` / `make signing-check` | check environment / certificates |
 | `make sign` / `make dmg` / `make pkg` | Developer ID signature / DMG / optional PKG |
 | `make notarize` / `make verify-release` | notarize and staple / verify and report |
-| `make release` / `make publish` | complete local release / upload as GitHub draft after approval |
+| `make release` / `make publish` | complete local release / upload to a GitHub draft |
+| `make check` / `make check-live` | test checklist / with real captures |
+| `make homebrew-check` | verify the published release and the tap |
 | `make validate` / `make docker-check` | repository checks, native or in Docker |
 | `make clean` | remove build output |
 

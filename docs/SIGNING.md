@@ -77,7 +77,8 @@ contains it. For CI use **GitHub Actions secrets**:
 ### Protected environment
 
 The Apple secrets belong in the environment **`release-signing`**, not in the repository secrets. It requires the
-owner's approval for every run, does not let administrators bypass it and only accepts runs from `main`. The signing
+owner's approval for every run, does not let administrators bypass it and only accepts runs from `main` and from
+tags `v*`. The signing
 job of `release.yml` is the only job that names it ([GITHUB-SIGNING.md](GITHUB-SIGNING.md)). A person with write
 access could still change a workflow on `main`, so approve only runs whose commit you have checked.
 

@@ -22,7 +22,8 @@ enum HotkeyEvent { case pressed, released }
 /// OS-facing part of the hotkey stack; mocked in tests.
 @MainActor
 protocol HotkeyBackend: AnyObject {
-    var eventHandler: ((HotkeyEvent) -> Void)? { get set }
+    /// Delivers presses and releases with the token of the registration.
+    var eventHandler: ((Int, HotkeyEvent) -> Void)? { get set }
     /// Returns (status, token). `token` is only valid when status == 0.
     func register(keyCode: UInt32, modifiers: UInt32) -> (status: Int32, token: Int)
     func unregister(token: Int)
@@ -30,66 +31,77 @@ protocol HotkeyBackend: AnyObject {
 
 @MainActor
 protocol HotkeyServicing: AnyObject {
-    var onTrigger: (() -> Void)? { get set }
-    var registeredShortcut: Shortcut? { get }
-    func register(_ shortcut: Shortcut) throws
-    func unregister()
+    var onTrigger: ((HotkeyAction) -> Void)? { get set }
+    var registered: [HotkeyAction: Shortcut] { get }
+    /// Makes exactly these shortcuts active and returns the actions that could not be registered.
+    @discardableResult func apply(_ bindings: [HotkeyAction: Shortcut]) -> [HotkeyAction: HotkeyError]
+    func unregisterAll()
 }
 
-/// Registers one system-wide shortcut via Carbon `RegisterEventHotKey`.
+/// Registers system-wide shortcuts via Carbon `RegisterEventHotKey`.
 /// This API needs no Accessibility permission and does not observe other key presses.
 @MainActor
 final class HotkeyService: HotkeyServicing {
     private let backend: HotkeyBackend
-    private var token: Int?
-    private var isDown = false
-    private(set) var registeredShortcut: Shortcut?
-    var onTrigger: (() -> Void)?
+    private var tokens: [HotkeyAction: Int] = [:]
+    private var down: Set<Int> = []
+    private(set) var registered: [HotkeyAction: Shortcut] = [:]
+    var onTrigger: ((HotkeyAction) -> Void)?
 
     init(backend: HotkeyBackend) {
         self.backend = backend
-        backend.eventHandler = { [weak self] event in self?.handle(event) }
+        backend.eventHandler = { [weak self] token, event in self?.handle(token, event) }
     }
 
-    /// Registers `shortcut`. Re-registering the same shortcut is a no-op (no duplicates).
-    /// If registering a different shortcut fails, the previous registration stays active.
-    func register(_ shortcut: Shortcut) throws {
-        guard shortcut.isValid else { throw HotkeyError.invalidShortcut }
-        if registeredShortcut == shortcut, token != nil { return }
-
-        let old = token
-        if old != nil { // free the old combination first so a modifier-only change cannot self-conflict
-            backend.unregister(token: old!)
-            token = nil
+    /// Unchanged registrations are kept (no duplicates). If a changed shortcut cannot be registered, the
+    /// previous one of that action is restored.
+    @discardableResult
+    func apply(_ bindings: [HotkeyAction: Shortcut]) -> [HotkeyAction: HotkeyError] {
+        var errors: [HotkeyAction: HotkeyError] = [:]
+        let changed = HotkeyAction.allCases.filter { registered[$0] != bindings[$0] }
+        let previous = registered
+        // Free all changing combinations first, so that two actions can swap theirs.
+        for action in changed { release(action) }
+        for action in changed {
+            guard let shortcut = bindings[action] else { continue }
+            if let error = register(shortcut, for: action) { errors[action] = error }
         }
+        for action in errors.keys {
+            if let old = previous[action], !registered.values.contains(old) { _ = register(old, for: action) }
+        }
+        return errors
+    }
+
+    func unregisterAll() {
+        HotkeyAction.allCases.forEach(release)
+    }
+
+    private func register(_ shortcut: Shortcut, for action: HotkeyAction) -> HotkeyError? {
+        guard shortcut.isValid else { return .invalidShortcut }
+        if registered.values.contains(shortcut) { return .conflict }
         let result = backend.register(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers)
-        if let error = HotkeyError.from(status: result.status) {
-            if let previous = registeredShortcut { // restore previous registration
-                let restored = backend.register(keyCode: previous.keyCode, modifiers: previous.modifiers)
-                if restored.status == 0 { token = restored.token } else { registeredShortcut = nil }
-            }
-            throw error
+        if let error = HotkeyError.from(status: result.status) { return error }
+        tokens[action] = result.token
+        registered[action] = shortcut
+        return nil
+    }
+
+    private func release(_ action: HotkeyAction) {
+        if let token = tokens.removeValue(forKey: action) {
+            backend.unregister(token: token)
+            down.remove(token)
         }
-        token = result.token
-        registeredShortcut = shortcut
-        isDown = false
+        registered[action] = nil
     }
 
-    func unregister() {
-        if let t = token { backend.unregister(token: t) }
-        token = nil
-        registeredShortcut = nil
-        isDown = false
-    }
-
-    func handle(_ event: HotkeyEvent) {
+    private func handle(_ token: Int, _ event: HotkeyEvent) {
         switch event {
         case .pressed:
-            guard !isDown else { return } // ignore key repeat
-            isDown = true
-            onTrigger?()
+            guard !down.contains(token), let action = tokens.first(where: { $0.value == token })?.key else { return }
+            down.insert(token) // ignore key repeat
+            onTrigger?(action)
         case .released:
-            isDown = false
+            down.remove(token)
         }
     }
 }
@@ -97,7 +109,7 @@ final class HotkeyService: HotkeyServicing {
 /// Real Carbon implementation.
 @MainActor
 final class CarbonHotkeyBackend: HotkeyBackend {
-    var eventHandler: ((HotkeyEvent) -> Void)?
+    var eventHandler: ((Int, HotkeyEvent) -> Void)?
     private var handlerRef: EventHandlerRef?
     private var refs: [Int: EventHotKeyRef] = [:]
     private var nextID: UInt32 = 1
@@ -115,8 +127,14 @@ final class CarbonHotkeyBackend: HotkeyBackend {
             guard let event, let userData else { return OSStatus(eventNotHandledErr) }
             let kind = GetEventKind(event)
             let backend = Unmanaged<CarbonHotkeyBackend>.fromOpaque(userData).takeUnretainedValue()
+            var hotKeyID = EventHotKeyID()
+            let status = GetEventParameter(event, EventParamName(kEventParamDirectObject),
+                                           EventParamType(typeEventHotKeyID), nil,
+                                           MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID)
+            guard status == noErr else { return OSStatus(eventNotHandledErr) }
+            let token = Int(hotKeyID.id)
             MainActor.assumeIsolated {
-                backend.eventHandler?(kind == UInt32(kEventHotKeyPressed) ? .pressed : .released)
+                backend.eventHandler?(token, kind == UInt32(kEventHotKeyPressed) ? .pressed : .released)
             }
             return noErr
         }

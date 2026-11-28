@@ -2,13 +2,19 @@
 
 - No network code, telemetry, analytics or third-party dependencies.
 - Screen content is read only during a capture started by the user.
-- The global shortcut uses Carbon `RegisterEventHotKey`: only the registered combination is delivered.
+- The global shortcuts use Carbon `RegisterEventHotKey`: only the registered combinations are delivered.
   The recorder sees keys only while focused in MacSnip's settings window.
 - Logging (OSLog) accepts static messages and error codes only.
 - Settings: UserDefaults. Image history (off by default): compressed images, recognized text and descriptions in
   `~/Library/Application Support/MacSnip/Library`, not encrypted beyond FileVault, excluded from backups.
 - Clipboard recording (separate switch) captures images from any app; items marked concealed or transient are
   skipped, other confidential images are not recognised as such.
+- On-request actions (text extraction, capture and analyze, clipboard analysis) run even when automatic
+  description is off. Clipboard analysis reads the pasteboard only then and never concealed items. Extracted text
+  goes to the clipboard.
+- Search uses on-device word embeddings; queries are not stored.
+- Releases: signing credentials exist only in the approval-protected environment `release-signing`; a version tag
+  publishes and pushes the cask to the Homebrew tap ([release architecture](RELEASE-ARCHITECTURE.md)).
 - Analysis uses Vision and the on-device system language model only; nothing is sent anywhere. Model output is
   only displayed, never executed.
 - The `.metadaten.json` file next to each saved image contains recognized text, also in synced folders. Turn off *Describe image

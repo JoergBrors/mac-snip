@@ -1,0 +1,107 @@
+import AppKit
+import SwiftUI
+
+/// Result of an on-demand action: the analysis of a capture or clipboard image, or extracted text.
+@MainActor
+final class AnalysisModel: ObservableObject {
+    enum Content: Equatable {
+        case working
+        case recognizing
+        case analysis(ImageAnalysis)
+        case text(String)
+    }
+    @Published var content: Content = .working
+    @Published var image: NSImage?
+    /// Distinguishes results, so a slow earlier request cannot replace a newer one.
+    private(set) var generation = 0
+
+    func begin(_ image: CGImage, content initial: Content = .working) -> Int {
+        generation += 1
+        self.image = NSImage(cgImage: image, size: .zero)
+        content = initial
+        return generation
+    }
+
+    func finish(_ content: Content, generation: Int) {
+        if generation == self.generation { self.content = content }
+    }
+}
+
+/// A floating panel, so the result is visible while another application stays active.
+@MainActor
+enum AnalysisPanel {
+    static func make(_ controller: NSViewController) -> NSPanel {
+        let panel = NSPanel(contentViewController: controller)
+        panel.styleMask = [.titled, .closable, .resizable, .nonactivatingPanel]
+        panel.level = .floating
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.isReleasedWhenClosed = false
+        panel.sharingType = .none // never part of a capture
+        panel.setContentSize(NSSize(width: 520, height: 620))
+        panel.center()
+        return panel
+    }
+}
+
+struct AnalysisView: View {
+    @ObservedObject var model: AnalysisModel
+    let copy: (String) -> Void
+    let share: (ShareAction, ImageAnalysis) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if let image = model.image {
+                    Image(nsImage: image).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 220)
+                        .accessibilityLabel(L10n.t("preview.thumbnail"))
+                }
+                switch model.content {
+                case .working:
+                    HStack { ProgressView().controlSize(.small); Text(L10n.t("share.analyzing")) }
+                case .recognizing:
+                    HStack { ProgressView().controlSize(.small); Text(L10n.t("analysis.recognizing")).font(.headline) }
+                case .text(let text):
+                    Text(L10n.t(text.isEmpty ? "analysis.noText" : "analysis.textCopied")).font(.headline)
+                    if !text.isEmpty {
+                        Text(text).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                        Button(L10n.t("browser.copyText")) { copy(text) }
+                    }
+                case .analysis(let a):
+                    result(a)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(minWidth: 440, minHeight: 360)
+    }
+
+    @ViewBuilder private func result(_ a: ImageAnalysis) -> some View {
+        HStack {
+            Button(L10n.t("share.copyDescription")) { copy(SharePackager.descriptionText(a)) }
+            Button(L10n.t("browser.copyText")) { copy(a.text) }.disabled(a.text.isEmpty)
+            Spacer()
+            ShareMenu(textAvailable: true) { share($0, a) }
+        }
+        Text(a.title).font(.title3.bold()).textSelection(.enabled)
+        Text(a.summary).textSelection(.enabled)
+        if let description = a.visualDescription, !description.isEmpty {
+            Text(L10n.t("browser.imageDescription")).font(.headline)
+            Text(description).textSelection(.enabled)
+        }
+        LabeledContent(L10n.t("browser.category")) { Text(L10n.t(a.category.titleKey)) }
+        if !a.tags.isEmpty { LabeledContent(L10n.t("browser.tags")) { Text(a.tags.joined(separator: ", ")) } }
+        if !a.facts.isEmpty {
+            Text(L10n.t("browser.facts")).font(.headline)
+            ForEach(a.facts, id: \.self) { fact in
+                LabeledContent(fact.label) { Text(fact.value).textSelection(.enabled) }
+            }
+        }
+        if !a.links.isEmpty {
+            Text(L10n.t("browser.links")).font(.headline)
+            ForEach(a.links, id: \.self) { Text($0).textSelection(.enabled) }
+        }
+        LabeledContent(L10n.t("browser.engine")) { Text(L10n.t(a.engine.titleKey)) }
+    }
+}
