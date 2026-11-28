@@ -1,5 +1,5 @@
-# Builds DMGs and publishes a GitHub release. Runs only when a version tag (v1.2.3) is pushed.
-# See docs/RELEASE.md for the optional signing and notarization secrets.
+# Version tags only: builds unsigned test DMGs and creates a DRAFT release. Needs no secrets.
+# For Developer ID signed and notarized files run "Signed release" afterwards (see docs/RELEASE.md).
 name: Release
 
 on:
@@ -13,7 +13,7 @@ concurrency:
   group: release-${{ github.ref }}
 
 jobs:
-  release:
+  draft:
     runs-on: xcode-27
     permissions:
       contents: write
@@ -29,59 +29,18 @@ jobs:
           [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::tag $GITHUB_REF_NAME != v$version in project.yml"; exit 1; }
       - name: Test
         run: make test
-      - name: Import Developer ID certificate (optional)
+      - name: Build unsigned DMGs
         env:
-          CERT_BASE64: ${{ secrets.DEVELOPER_ID_CERT_P12_BASE64 }}
-          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+          CODESIGN_IDENTITY: "-"
+          ALLOW_UNSIGNED: "1"
         run: |
-          # Without an explicit value, build.sh must not pick up any other certificate.
-          if [ -z "$CERT_BASE64" ]; then
-            echo "CODESIGN_IDENTITY=-" >> "$GITHUB_ENV"
-            echo "::warning::No Developer ID certificate configured: ad-hoc signed, not notarized."
-            exit 0
-          fi
-          keychain="$RUNNER_TEMP/signing.keychain-db"
-          password="$(uuidgen)"
-          echo "$CERT_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security create-keychain -p "$password" "$keychain"
-          security set-keychain-settings -lut 3600 "$keychain"
-          security unlock-keychain -p "$password" "$keychain"
-          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
-          rm "$RUNNER_TEMP/cert.p12"
-          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" >/dev/null
-          security list-keychains -d user -s "$keychain" login.keychain-db
-          # Use the fingerprint: certificate names may contain non-ASCII characters.
-          identity="$(security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application:/{print $2; exit}')"
-          [ -n "$identity" ] || { echo "::error::the certificate is not a valid Developer ID Application identity"; exit 1; }
-          echo "CODESIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
-      - name: Build, package and notarize (arm64 and universal)
-        env:
-          NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
-          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
-          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
-        run: |
-          notarized=0
-          if [ "$CODESIGN_IDENTITY" != "-" ] && [ -n "$NOTARY_KEY_BASE64" ]; then
-            echo "$NOTARY_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/notary.p8"
-            export NOTARY_KEY="$RUNNER_TEMP/notary.p8"
-            notarized=1
-          fi
-          for universal in 0 1; do
-            UNIVERSAL=$universal make dmg
-            UNIVERSAL=$universal Scripts/notarize.sh
+          for arch in arm64 universal; do
+            APP_ARCHITECTURE=$arch make build-release dmg
           done
-          echo "NOTARIZED=$notarized" >> "$GITHUB_ENV"
-      - name: Publish release
+      - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          args=(--title "MacSnip $GITHUB_REF_NAME" --generate-notes --verify-tag)
-          if [ "$NOTARIZED" != 1 ]; then
-            args+=(--prerelease --notes "**Not notarized.** macOS Gatekeeper blocks this build on other Macs. For development and testing only.")
-          fi
-          gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.sha256 "${args[@]}"
-      - name: Remove signing material
-        if: always()
-        run: |
-          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8"
-          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.sha256 --draft --verify-tag \
+            --title "MacSnip $GITHUB_REF_NAME" \
+            --notes "**Unsigned test build, not notarized.** Run the 'Signed release' workflow before publishing."

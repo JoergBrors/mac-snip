@@ -15,3 +15,6 @@ buildServer.json
 *.mobileprovision
 *.keychain*
 *.profraw
+config/signing.env
+*.cer
+*.certSigningRequest

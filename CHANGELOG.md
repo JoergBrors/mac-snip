@@ -2,6 +2,8 @@
 
 ## 1.0.0 (unreleased)
 
+- Developer ID signing, notarization, DMG/PKG packaging, release verification and draft publishing.
+
 - A glowing frame marks the capture area during a delayed capture.
 - Fixed: "Repeat last capture" ignored the delay with "before selection" timing.
 - Default shortcut is ⌥W (stored ⌥Q defaults are migrated).

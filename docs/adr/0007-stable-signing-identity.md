@@ -11,7 +11,8 @@ granted entry stopped matching after a rebuild (observed: TCC error -67050 altho
 
 Build scripts use an Apple Development or `MacSnip Local` identity when present, selected by SHA-1 fingerprint
 (a name with an umlaut was not found by `codesign`). Debug and Release then share one designated requirement.
-`CODESIGN_IDENTITY` overrides; `-` forces ad-hoc.
+`CODESIGN_IDENTITY` overrides; `-` forces ad-hoc. Team and identity names come from
+`config/signing.env.example` ([ADR 0009](0009-distribution-certificate.md)).
 
 ## Consequences
 

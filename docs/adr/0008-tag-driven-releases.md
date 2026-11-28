@@ -1,6 +1,12 @@
 # ADR 0008: Releases only from version tags
 
-Status: accepted (2026-11-28)
+Status: accepted (2026-11-28), amended the same day
+
+## Amendment
+
+Releases are created as **drafts** only. The tag workflow builds unsigned test DMGs; Developer ID signing and
+notarization are a separate manual workflow (`release-signed.yml`) or the local `make release` and
+`make publish`. Publishing is always a deliberate step. This supersedes the publishing behaviour below.
 
 ## Context
 

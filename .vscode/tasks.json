@@ -16,7 +16,7 @@
     {
       "label": "MacSnip: Build Debug",
       "type": "shell",
-      "command": "make build",
+      "command": "make build-debug",
       "problemMatcher": [
         "$swiftc"
       ],
@@ -28,7 +28,7 @@
     {
       "label": "MacSnip: Build Release",
       "type": "shell",
-      "command": "make release",
+      "command": "make build-release",
       "problemMatcher": [
         "$swiftc"
       ]
@@ -76,6 +76,54 @@
       "problemMatcher": [
         "$swiftc"
       ]
+    },
+    {
+      "label": "MacSnip: Check Development Environment",
+      "type": "shell",
+      "command": "make doctor",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Check Signing Certificates",
+      "type": "shell",
+      "command": "make signing-check",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Sign Application",
+      "type": "shell",
+      "command": "make sign",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Create DMG",
+      "type": "shell",
+      "command": "make dmg",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Notarize Release",
+      "type": "shell",
+      "command": "make notarize",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Verify Release",
+      "type": "shell",
+      "command": "make verify-release",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Complete Release",
+      "type": "shell",
+      "command": "make release",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Publish GitHub Release",
+      "type": "shell",
+      "command": "make publish",
+      "problemMatcher": []
     }
   ]
 }

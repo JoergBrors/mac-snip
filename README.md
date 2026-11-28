@@ -27,27 +27,18 @@ On first launch, grant **Screen Recording** permission, then quit and reopen Mac
 | `make generate` | generate `MacSnip.xcodeproj` |
 | `make build` / `make run` | Debug build in `build.noindex/` / build and launch |
 | `make release` | Release build `dist/MacSnip.app` |
-| `make dmg` | `dist/MacSnip-1.0.0-arm64.dmg` plus SHA-256 |
-| `UNIVERSAL=1 make dmg` | Universal DMG (arm64 and x86_64) |
-| `make notarize` | notarize, if credentials are configured |
+| `make doctor` / `make signing-check` | check environment / certificates |
+| `make sign` / `make dmg` / `make pkg` | Developer ID signature / DMG / optional PKG |
+| `make notarize` / `make verify-release` | notarize and staple / verify and report |
+| `make release` / `make publish` | complete local release / upload as GitHub draft after approval |
 | `make validate` / `make docker-check` | repository checks, native or in Docker |
 | `make clean` | remove build output |
 
 ## Signing
 
-By default the app is **ad-hoc signed** and not notarized: suitable for your own Mac, rejected by Gatekeeper
-elsewhere. macOS ties the Screen Recording permission to the signature, so after a rebuild you may need to
-grant it again. A stable identity avoids this:
-
-The build scripts automatically use an **Apple Development** certificate, or a self-signed code signing
-certificate named **MacSnip Local**, if one is in your keychain. Create either one once:
-
-- Xcode → Settings → Accounts → your Apple ID → Manage Certificates → + → Apple Development, or
-- Keychain Access → Certificate Assistant → Create a Certificate: name `MacSnip Local`, type *Code Signing*.
-
-Then run `make install`, reset the old permission entry once with
-`tccutil reset ScreenCapture app.macsnip.MacSnip`, and grant it again.
-`CODESIGN_IDENTITY` overrides the automatic choice (`-` forces ad-hoc).
+Local builds use your Apple Development certificate (or `MacSnip Local`, or ad-hoc). Distribution uses Developer
+ID and notarization: see [Signing](docs/SIGNING.md), [Notarization](docs/NOTARIZATION.md) and
+[Releases](docs/RELEASE.md).
 
 ## Documentation
 

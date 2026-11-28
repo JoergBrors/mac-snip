@@ -2,24 +2,34 @@
 # Usage: build.sh [Debug|Release]
 # Environment:
 #   UNIVERSAL=1                 build arm64 + x86_64
-#   CODESIGN_IDENTITY="..."     e.g. "Developer ID Application: Name (TEAMID)" or an Apple Development identity
+#   CODESIGN_IDENTITY="..."     override the local signing identity ("-" forces ad-hoc)
 # Release is written to dist/MacSnip.app, Debug stays in build.noindex/Build/Products/Debug/.
-# shellcheck source=Scripts/common.sh
-source "$(dirname "$0")/common.sh"
+# shellcheck source=Scripts/release/lib.sh
+source "$(dirname "$0")/release/lib.sh"
 
 CONFIG="${1:-Debug}"
 case "$CONFIG" in Debug|Release) ;; *) die "configuration must be Debug or Release" ;; esac
 "$ROOT/Scripts/generate-project.sh"
 
 if [ "$UNIVERSAL" = "1" ]; then ARCHS_LIST="arm64 x86_64"; else ARCHS_LIST="arm64"; fi
-# Without an explicit identity, prefer a local certificate: macOS binds the Screen Recording permission to
-# the signature, and an ad-hoc signature changes with every build. CODESIGN_IDENTITY=- forces ad-hoc.
 IDENTITY="${CODESIGN_IDENTITY:-}"
+
+# Debug with a development certificate: Xcode signs natively using the Debug settings in project.yml.
+# Everything else compiles ad-hoc (works without any certificate) and is re-signed below.
+NATIVE=0
+SIGN_OVERRIDES=(CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= OTHER_CODE_SIGN_FLAGS=)
+if [ "$CONFIG" = "Debug" ] && [ -z "$IDENTITY" ] \
+   && identity_fingerprint "Apple Development" "$APPLE_DEVELOPMENT_TEAM_ID" "$APPLE_DEVELOPMENT_IDENTITY" >/dev/null; then
+  NATIVE=1
+  SIGN_OVERRIDES=(DEVELOPMENT_TEAM="$APPLE_DEVELOPMENT_TEAM_ID")
+elif [ "$CONFIG" = "Release" ]; then
+  SIGN_OVERRIDES+=(CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO) # no get-task-allow in Release
+fi
+# Local signature for non-native builds: development certificate or "MacSnip Local", else ad-hoc.
+# The Developer ID signature is applied separately by Scripts/release/sign.sh.
 if [ -z "$IDENTITY" ]; then
-  # Select by SHA-1 fingerprint: names with non-ASCII characters can get mangled on the way to codesign.
-  IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
-    | LC_ALL=C sed -nE 's/^ *[0-9]+\) ([0-9A-F]{40}) "(Apple Development: [^"]*|MacSnip Local)".*/\1/p' | head -1)"
-  IDENTITY="${IDENTITY:--}"
+  IDENTITY="$(identity_fingerprint "Apple Development" "$APPLE_DEVELOPMENT_TEAM_ID" "$APPLE_DEVELOPMENT_IDENTITY" \
+    || identity_fingerprint "MacSnip Local" "" "MacSnip Local" || echo -)"
 fi
 
 mkdir -p "$BUILD_DIR" "$DIST_DIR"
@@ -27,7 +37,7 @@ LOG="$BUILD_DIR/build-$CONFIG.log"
 echo "Building $APP_NAME $VERSION ($CONFIG, $ARCHS_LIST)..."
 if ! xcodebuild -project "$APP_NAME.xcodeproj" -scheme "$APP_NAME" -configuration "$CONFIG" \
     -derivedDataPath "$BUILD_DIR" -destination 'generic/platform=macOS' \
-    ARCHS="$ARCHS_LIST" ONLY_ACTIVE_ARCH=NO build >"$LOG" 2>&1; then
+    ARCHS="$ARCHS_LIST" ONLY_ACTIVE_ARCH=NO "${SIGN_OVERRIDES[@]}" build >"$LOG" 2>&1; then
   grep -E 'error:' "$LOG" | sort -u >&2 || tail -30 "$LOG" >&2
   die "build failed (log: $LOG)"
 fi
@@ -42,19 +52,13 @@ else
   APP="$PRODUCT"
 fi
 
-# Re-sign the final bundle. Release uses the Hardened Runtime; Developer ID additionally a secure timestamp.
-SIGN_ARGS=(--force --sign "$IDENTITY")
-# The identity may be a fingerprint, so look up its name to recognize Developer ID certificates.
-IDENTITY_NAME="$IDENTITY"
-if [ "$IDENTITY" != "-" ]; then
-  IDENTITY_NAME="$(security find-identity -p codesigning 2>/dev/null | LC_ALL=C grep -F "$IDENTITY" | head -1 || true)"
-fi
-if [ "$CONFIG" = "Release" ]; then
-  SIGN_ARGS+=(--options runtime --entitlements "$ROOT/MacSnip.entitlements")
-  case "$IDENTITY_NAME" in *"Developer ID"*) SIGN_ARGS+=(--timestamp) ;; esac
-  codesign "${SIGN_ARGS[@]}" "$APP"
-elif [ "$IDENTITY" != "-" ]; then
-  codesign "${SIGN_ARGS[@]}" --preserve-metadata=entitlements "$APP"
+# Re-sign the bundle (Release with the Hardened Runtime; no secure timestamp for local builds).
+if [ "$NATIVE" = 0 ]; then
+  if [ "$CONFIG" = "Release" ]; then
+    codesign --force --options runtime --entitlements "$ROOT/MacSnip.entitlements" --sign "$IDENTITY" "$APP"
+  elif [ "$IDENTITY" != "-" ]; then
+    codesign --force --preserve-metadata=entitlements --sign "$IDENTITY" "$APP"
+  fi
 fi
 codesign --verify --deep --strict "$APP"
 
@@ -65,8 +69,6 @@ done
 unregister_apps "$BUILD_DIR"
 echo "Built $APP"
 echo "Architectures: $BUILT"
-if [ "$IDENTITY" = "-" ]; then
-  echo "Signing: ad-hoc (local development build). NOT Developer ID signed, NOT notarized."
-else
-  echo "Signing: $IDENTITY. NOT notarized (run Scripts/notarize.sh)."
-fi
+info="$(signature_info "$APP")"
+echo "Signature: $(grep -E -m1 '^(Authority|Signature)=' <<<"$info" || echo unknown)"
+echo "This is a local build: not Developer ID signed, not notarized (see 'make sign')."

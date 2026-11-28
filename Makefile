@@ -1,18 +1,31 @@
-.PHONY: bootstrap generate build run test uitest install release dmg notarize validate docker-check clean
+.PHONY: bootstrap generate build build-debug build-release run test uitest install doctor signing-check sign dmg pkg \
+	notarize verify-release release publish validate docker-check clean
 
 bootstrap: ; @Scripts/bootstrap.sh
 generate: ; @Scripts/generate-project.sh
-build: ; @Scripts/build.sh Debug
-run: build
+doctor: ; @Scripts/release/doctor.sh
+signing-check: ; @Scripts/release/signing-check.sh
+
+build: build-debug
+build-debug: ; @Scripts/build.sh Debug
+build-release: ; @Scripts/build.sh Release
+run: build-debug
 	@pkill -x MacSnip || true
 	open build.noindex/Build/Products/Debug/MacSnip.app
 test: ; @Scripts/test.sh unit
 uitest: ; @Scripts/test.sh ui
-install: release
+install: build-release
 	@Scripts/install.sh
-release: ; @Scripts/build.sh Release
-dmg: ; @Scripts/package.sh
-notarize: ; @Scripts/notarize.sh
+
+# Production release steps (see docs/RELEASE.md). ARTIFACT=path selects another file for notarize.
+sign: ; @Scripts/release/sign.sh
+dmg: ; @Scripts/release/package-dmg.sh
+pkg: ; @Scripts/release/package-pkg.sh
+notarize: ; @Scripts/release/notarize.sh $(ARTIFACT)
+verify-release: ; @Scripts/release/verify.sh
+release: ; @Scripts/release/release.sh
+publish: ; @Scripts/release/publish.sh
+
 validate: ; @Scripts/validate.sh
 docker-check:
 	docker build -t macsnip-tools .

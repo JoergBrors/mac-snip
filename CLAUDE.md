@@ -2,7 +2,8 @@
 
 ## Commands
 
-`make bootstrap | generate | build | test | release | dmg | validate`. Run `make test` after every change.
+`make bootstrap | generate | build | test | install | validate`; release steps: `make signing-check | sign |
+dmg | notarize | verify-release | release`. `make publish` only with the user's approval. Run `make test` after every change.
 `MacSnip.xcodeproj` is generated from `project.yml`; never edit or commit it.
 
 ## Architecture rules

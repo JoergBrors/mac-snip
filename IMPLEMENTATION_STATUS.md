@@ -1,6 +1,26 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
-## Latest change
+## Latest change: signing and release infrastructure (not committed)
+
+| Step | Actual result |
+| --- | --- |
+| `make doctor`, `make signing-check` | passed; Development and Developer ID Application valid, team 5QH4WD6887 |
+| Developer ID Installer | not present; `make pkg` skipped (PKG path never executed) |
+| `make test` | 67 tests, 0 failures |
+| `make build-debug`, `make build-release` | succeeded |
+| native Xcode Release with project settings | Developer ID, timestamp, no get-task-allow |
+| `make sign`, `make dmg` (arm64 and universal) | succeeded with Developer ID and timestamp |
+| first `make release` with credentials | DMG accepted; `syspolicy_check` failed: app inside had no ticket |
+| `make release` after stapling the app first | succeeded (arm64): app and DMG accepted and stapled |
+| `make verify-release` | RELEASABLE, including Gatekeeper and `syspolicy_check`; see `dist/RELEASE-REPORT.md` |
+| universal DMG | signed only, **not notarized** |
+| `make publish` | refused earlier (uncommitted changes); not rerun |
+| installing and starting the notarized app | not done |
+| new or changed GitHub workflows | linted only; never run |
+
+Statements about releases and GitHub in older sections below are superseded.
+
+## Release automation (earlier)
 
 Tag-only release workflow, release documentation and ADRs added. Screen Recording permission was confirmed by the
 system log and a ScreenCaptureKit capture ran; a report that ⌘V did not paste is **unresolved**. No tag has been
