@@ -2,8 +2,14 @@
 
 ## Release 1.0.0
 
-Release notes: [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md). Build, notarization and verification results of
-the published files are in the `RELEASE-REPORT.md` attached to the GitHub release.
+Published 2026-11-28: <https://github.com/JoergBrors/mac-snip/releases/tag/v1.0.0> (private repository), tag on
+commit `106081a`. Release notes: [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md).
+
+- `make release`: 82 tests (7 live checks skipped), app and DMG notarized, verdict RELEASABLE.
+- `release.yml` run 46176217261 succeeded (first run); its unsigned files were removed from the release.
+- `make publish` uploaded the files. The downloaded DMG matched its checksum, was stapled and accepted by Gatekeeper.
+- Not included: universal or Intel build, PKG. `release-signed.yml` has never run.
+- Manual checklist items are not filled in.
 
 ## Latest change: automated checklist and screenshots
 
@@ -43,7 +49,7 @@ works with the installed release app. `make test`: 67 tests, 0 failures.
 | `make publish` | refused earlier (uncommitted changes); not rerun |
 | installing and starting the notarized app | not done |
 | CI (`build.yml`) after commit and push | first run failed in analysis (no certificate), fixed; run 46171999418 succeeded |
-| `release.yml`, `release-signed.yml` | linted only; never run |
+| `release.yml`, `release-signed.yml` | linted only at that time (see Release 1.0.0) |
 
 Statements about releases and GitHub in older sections below are superseded.
 
