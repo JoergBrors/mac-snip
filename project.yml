@@ -31,6 +31,10 @@ targets:
       # Used by Xcode builds; the build scripts override signing when no certificate is available.
       configs:
         Debug:
+          # Separate identity, so that Debug and Release each keep their own Screen Recording permission.
+          PRODUCT_BUNDLE_IDENTIFIER: app.macsnip.MacSnip.debug
+          PRODUCT_NAME: "MacSnip Debug"
+          PRODUCT_MODULE_NAME: MacSnip
           DEVELOPMENT_TEAM: 5QH4WD6887
           CODE_SIGN_IDENTITY: "Apple Development"
         Release:
@@ -53,6 +57,9 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         # The hardened runtime would reject the test bundle injected into the ad-hoc signed host.
         ENABLE_HARDENED_RUNTIME: NO
+      configs:
+        Debug:
+          TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MacSnip Debug.app/Contents/MacOS/MacSnip Debug"
   MacSnipUITests:
     type: bundle.ui-testing
     platform: macOS

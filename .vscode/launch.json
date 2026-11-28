@@ -5,7 +5,7 @@
       "name": "MacSnip: Debug",
       "type": "lldb-dap",
       "request": "launch",
-      "program": "${workspaceFolder}/build.noindex/Build/Products/Debug/MacSnip.app/Contents/MacOS/MacSnip",
+      "program": "${workspaceFolder}/build.noindex/Build/Products/Debug/MacSnip Debug.app/Contents/MacOS/MacSnip Debug",
       "cwd": "${workspaceFolder}",
       "preLaunchTask": "MacSnip: Prepare Debug"
     },
@@ -13,7 +13,7 @@
       "name": "MacSnip: Attach",
       "type": "lldb-dap",
       "request": "attach",
-      "program": "${workspaceFolder}/build.noindex/Build/Products/Debug/MacSnip.app/Contents/MacOS/MacSnip"
+      "program": "${workspaceFolder}/build.noindex/Build/Products/Debug/MacSnip Debug.app/Contents/MacOS/MacSnip Debug"
     }
   ]
 }

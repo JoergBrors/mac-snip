@@ -1,6 +1,12 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
-## Latest change: signing and release infrastructure
+## Latest change: separate Debug identity
+
+Debug builds are now “MacSnip Debug” (`app.macsnip.MacSnip.debug`); `make install` asks before replacing a
+Developer ID build. The stale release permission entry was reset; the user confirmed that the Screen Recording permission now
+works with the installed release app. `make test`: 67 tests, 0 failures.
+
+## Signing and release infrastructure
 
 | Step | Actual result |
 | --- | --- |

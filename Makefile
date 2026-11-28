@@ -11,7 +11,8 @@ build-debug: ; @Scripts/build.sh Debug
 build-release: ; @Scripts/build.sh Release
 run: build-debug
 	@pkill -x MacSnip || true
-	open build.noindex/Build/Products/Debug/MacSnip.app
+	@pkill -x "MacSnip Debug" || true
+	open "build.noindex/Build/Products/Debug/MacSnip Debug.app"
 test: ; @Scripts/test.sh unit
 uitest: ; @Scripts/test.sh ui
 install: build-release

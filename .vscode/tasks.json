@@ -72,7 +72,7 @@
     {
       "label": "MacSnip: Prepare Debug",
       "type": "shell",
-      "command": "pkill -x MacSnip || true; make build",
+      "command": "pkill -x MacSnip || true; pkill -x 'MacSnip Debug' || true; make build",
       "problemMatcher": [
         "$swiftc"
       ]

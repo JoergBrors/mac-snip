@@ -54,6 +54,10 @@ The entitlements file is empty: no `get-task-allow` and no Hardened Runtime exce
 
 ## Screen Recording permission and updates
 
+Debug builds use `app.macsnip.MacSnip.debug` (“MacSnip Debug”) and therefore have a separate entry
+([ADR 0011](adr/0011-separate-debug-identifier.md)). Local Release builds (`make install`) share the release
+identifier; `make install` asks before replacing a Developer ID build (`REPLACE=1` skips the question).
+
 macOS stores the permission against the app's code requirement. Updates keep it while bundle identifier and
 signing identity type and team stay the same. Switching a Mac between a development build and a Developer ID
 build changes the requirement: remove the entry, run `tccutil reset ScreenCapture app.macsnip.MacSnip` and

@@ -8,8 +8,8 @@ Run `make bootstrap`, then `make build`, `make run`, `make test`.
 In VS Code, install the recommended extensions. Tasks are under *Tasks: Run Task* (`MacSnip: …`);
 To debug, set a breakpoint, open *Run and Debug*, choose *MacSnip: Debug* and press F5: running instances are
 quit, a Debug build is made and launched under `lldb-dap`. *MacSnip: Attach* attaches to an already running
-Debug build. A Debug build is signed differently from the installed app, so Screen Recording may have to be
-granted separately (macOS may attribute it to VS Code when launched by the debugger). For SourceKit-LSP completion with an Xcode project,
+Debug build. The Debug build is a separate app, **MacSnip Debug** (`app.macsnip.MacSnip.debug`), with its own
+settings and its own Screen Recording permission, which has to be granted once (macOS may attribute it to VS Code when launched by the debugger). For SourceKit-LSP completion with an Xcode project,
 generate a `buildServer.json` with the optional tool `xcode-build-server`:
 `xcode-build-server config -project MacSnip.xcodeproj -scheme MacSnip`.
 

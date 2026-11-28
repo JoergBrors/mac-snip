@@ -12,6 +12,7 @@
 | [0008](0008-tag-driven-releases.md) | Releases only from version tags | accepted  |
 | [0009](0009-distribution-certificate.md) | Distribute with Developer ID and notarization | accepted as target  |
 | [0010](0010-build-output-location.md) | Keep intermediate app bundles out of Spotlight | accepted  |
+| [0011](0011-separate-debug-identifier.md) | Separate bundle identifier for Debug builds | accepted |
 
 New decisions get the next number with Context, Decision, Alternatives and Consequences. Superseded records
 are kept and marked.

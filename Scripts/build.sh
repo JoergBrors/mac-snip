@@ -43,7 +43,9 @@ if ! xcodebuild -project "$APP_NAME.xcodeproj" -scheme "$APP_NAME" -configuratio
 fi
 
 # Debug builds stay in build.noindex/ (no extra app icon); only Release is staged in dist/.
-PRODUCT="$BUILD_DIR/Build/Products/$CONFIG/$APP_NAME.app"
+PRODUCT_NAME="$APP_NAME"
+[ "$CONFIG" = "Debug" ] && PRODUCT_NAME="$APP_NAME Debug"
+PRODUCT="$BUILD_DIR/Build/Products/$CONFIG/$PRODUCT_NAME.app"
 if [ "$CONFIG" = "Release" ]; then
   APP="$DIST_DIR/$APP_NAME.app"
   rm -rf "$APP"
@@ -62,7 +64,7 @@ if [ "$NATIVE" = 0 ]; then
 fi
 codesign --verify --deep --strict "$APP"
 
-BUILT="$(lipo -archs "$APP/Contents/MacOS/$APP_NAME")"
+BUILT="$(lipo -archs "$APP/Contents/MacOS/$PRODUCT_NAME")"
 for arch in $ARCHS_LIST; do
   case " $BUILT " in *" $arch "*) ;; *) die "architecture $arch missing (built: $BUILT)" ;; esac
 done
