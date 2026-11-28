@@ -12,6 +12,8 @@ Latest published release: **1.3.0**. Version **1.6.0** is prepared locally (incl
   user's Mac (also absent in QuickTime Player before).
 - Wireless resilience per [ADR 0020](docs/adr/0020-wireless-camera-resilience.md): health check, reconnection,
   switching; additionally an inactive video connection no longer reaches the capture call. Tested with the mock camera.
+- Current preparation: local `make release` of commit `525f0df`: arm64 app and DMG accepted by the notary service,
+  RELEASABLE. `make check` passed (202 tests, 7 skipped, 0 failures). Not published.
 - Superseded, contains the crash: local `make release` of commit `2bbc267`: arm64 app and DMG accepted by the notary service, RELEASABLE; camera
   entitlement present. Preparation only.
 - `make check`: 196 tests, with 7 tests skipped and 0 failures. Camera tests use a mock camera, generated PDFs and a private pasteboard.
