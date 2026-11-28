@@ -77,6 +77,7 @@ final class AppCoordinator {
 
     private func buildUI() {
         countdownPanel = CountdownPanelController(
+            defaults: .standard,
             onCaptureNow: { [weak self] in self?.capture.captureNow() },
             onCancel: { [weak self] in self?.capture.cancel() })
         preview = PreviewController(encoder: encoder) { [weak self] image in self?.copyAgain(image) }
@@ -158,9 +159,12 @@ final class AppCoordinator {
     private func highlightChanged(_ rect: CGRect?) {
         guard let rect else {
             captureFrame.hide()
+            countdownPanel.avoidedArea = nil
             return
         }
-        captureFrame.show(around: CoordinateConverter.quartzToAppKit(rect, primaryHeight: geometry.primaryHeight),
+        let area = CoordinateConverter.quartzToAppKit(rect, primaryHeight: geometry.primaryHeight)
+        countdownPanel.avoidedArea = area // set before the countdown window appears
+        captureFrame.show(around: area,
                           color: RegionSelectionController.color(hex: settings.settings.borderColorHex))
     }
 

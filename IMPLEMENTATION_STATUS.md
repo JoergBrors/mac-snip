@@ -2,7 +2,9 @@
 
 ## Capture Now
 
-Button in the floating countdown; unit tested, not yet tried on screen. The release build job now checks that the
+Button in the floating countdown; unit tested, not yet tried on screen. The window is now draggable, remembers its
+position and avoids the capture area (placement, hit testing and persistence tested; the user reported on
+2026-11-28 that their test passed). The release build job now checks that the
 app version (shown in About) equals the version in `project.yml`.
 
 ## Tag-triggered release

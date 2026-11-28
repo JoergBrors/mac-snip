@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 – 2026-11-28
+
+Release notes: [docs/releases/v1.3.0.md](docs/releases/v1.3.0.md).
 
 ### Added
 
 - *Capture Now* button in the countdown window.
+- The countdown window avoids the capture area, can be dragged and keeps its position.
 - Pushing a version tag releases automatically and updates the Homebrew tap.
 
 ## 1.2.0 – 2026-11-28

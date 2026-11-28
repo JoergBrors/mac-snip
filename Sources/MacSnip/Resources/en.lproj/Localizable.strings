@@ -236,3 +236,4 @@
 "pong.help" = "Move: mouse, arrow keys or W/S · Pause: Space · First to %ld wins";
 "pong.back" = "Back";
 "countdown.now" = "Capture Now";
+"countdown.drag" = "Drag to move this window";

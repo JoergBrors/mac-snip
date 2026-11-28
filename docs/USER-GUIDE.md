@@ -1,14 +1,15 @@
 # User guide / Benutzerhandbuch
 
-Installation from the DMG: see the [release notes](releases/v1.2.0.md). Installation aus dem DMG: siehe
-[Release-Notizen](releases/v1.2.0.md).
+Installation from the DMG: see the [release notes](releases/v1.3.0.md). Installation aus dem DMG: siehe
+[Release-Notizen](releases/v1.3.0.md).
 
 ## English
 
 1. Start MacSnip; the scissors icon appears in the menu bar. Grant Screen Recording and restart the app.
 2. Press **⌃⌥W**, drag a rectangle, release. Paste with **⌘V**. **Esc** cancels the selection.
 3. Menus and tooltips: set *Capture Delay* to 5 seconds, press ⌃⌥W, select the area, then open the menu.
-   A glowing frame marks the chosen area until then. The picture is taken when the countdown ends, or at once with *Capture Now* in the countdown window (clicking
+   A glowing frame marks the chosen area until then. The picture is taken when the countdown ends, or at once with *Capture Now* in the countdown window, which appears outside the chosen area where possible and can be
+   dragged elsewhere; MacSnip remembers the position (clicking
    it closes an open menu; to capture a menu, let the countdown run out). Press ⌃⌥W again or use *Cancel Active Capture* to abort.
 4. Window capture: choose *Capture Window* and click a highlighted window.
 5. Saving: enable *Save to File* and pick a folder (default `~/Pictures/MacSnip`). OneDrive and iCloud Drive
@@ -37,7 +38,8 @@ text. Whether the receiving app shows text or keeps embedded metadata depends on
 3. Menüs und Tooltips: *Aufnahmeverzögerung* auf 5 Sekunden stellen, ⌃⌥W drücken, Bereich wählen, dann das Menü
    öffnen. Ein leuchtender Rahmen markiert bis dahin den Bereich.
    Aufgenommen wird nach Ablauf des Countdowns oder sofort mit *Sofort aufnehmen* im
-   Countdown-Fenster (der Klick schließt ein geöffnetes Menü; für Menüs den Countdown ablaufen lassen). Abbruch mit ⌃⌥W oder *Aufnahme abbrechen*.
+   Countdown-Fenster, das möglichst außerhalb des Bereichs erscheint und sich verschieben lässt; MacSnip merkt
+   sich die Position (der Klick schließt ein geöffnetes Menü; für Menüs den Countdown ablaufen lassen). Abbruch mit ⌃⌥W oder *Aufnahme abbrechen*.
 4. Fenster: *Fenster erfassen* wählen und das hervorgehobene Fenster anklicken.
 5. Speichern: *Als Datei speichern* aktivieren und Ordner wählen (Standard `~/Pictures/MacSnip`).
 6. Ist ⌃⌥W belegt, unter *Einstellungen → Aufnahme* ein anderes Kürzel wählen.

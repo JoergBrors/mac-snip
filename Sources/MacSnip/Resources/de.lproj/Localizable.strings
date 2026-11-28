@@ -236,3 +236,4 @@
 "pong.help" = "Steuern: Maus, Pfeiltasten oder W/S · Pause: Leertaste · Wer zuerst %ld hat, gewinnt";
 "pong.back" = "Zurück";
 "countdown.now" = "Sofort aufnehmen";
+"countdown.drag" = "Zum Verschieben ziehen";

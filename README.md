@@ -48,7 +48,7 @@ brew install --cask joergbrors/tap/macsnip
 ```
 
 Notarized builds for Apple silicon are on the [Releases page](https://github.com/JoergBrors/mac-snip/releases).
-Installation: [release notes](docs/releases/v1.2.0.md).
+Installation: [release notes](docs/releases/v1.3.0.md).
 
 ## Build, install, launch
 
