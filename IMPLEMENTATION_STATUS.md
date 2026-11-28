@@ -4,8 +4,9 @@
 
 `JoergBrors/mac-snip` is **public** since 2026-11-28 (created as private). A history scan found no keys,
 certificate files, passwords or e-mail address; name and team ID are visible. The environment `release-signing`
-(owner approval, no admin bypass, `main` only) was created for the signed workflow, which has never run. **Open:**
-the signing secrets still have to be set for that environment and removed from the repository secrets.
+(owner approval, no admin bypass, `main` only) was created for the signed workflow, which has never run. The five
+signing secrets are set for that environment and no repository secrets remain (checked 2026-11-28). Whether the
+stored values work is unverified until the workflow runs.
 
 ## Release 1.1.0
 
