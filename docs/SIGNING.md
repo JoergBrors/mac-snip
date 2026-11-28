@@ -74,16 +74,31 @@ contains it. For CI use **GitHub Actions secrets**:
 - but workflows in the repository can use them, so **anyone with write access could extract them**. Keep write
   access to yourself, review workflow changes and third-party actions, and revoke the certificate if in doubt.
 
+### Protected environment
+
+The secrets belong in the environment **`release-signing`**, not in the repository secrets. The environment requires
+the owner's approval for every run, does not let administrators bypass it, and only accepts runs from `main`.
+`release-signed.yml` is the only workflow that names it. A person with write access could still change the workflow
+on `main`, so approve only runs whose commit you have checked.
+
 Export yourself: Keychain Access → *My Certificates* → certificate with key → export as `.p12` with a strong,
-unique password, outside the repository. Then:
+unique password, outside the repository. Then set each secret **for the environment**:
 
 ```bash
-base64 -i /path/outside/repo/DeveloperID_Application.p12 | gh secret set DEVELOPER_ID_CERT_P12_BASE64
-gh secret set DEVELOPER_ID_CERT_PASSWORD
+base64 -i /path/outside/repo/DeveloperID_Application.p12 \
+  | gh secret set DEVELOPER_ID_CERT_P12_BASE64 --env release-signing
+gh secret set DEVELOPER_ID_CERT_PASSWORD --env release-signing
+base64 -i /path/outside/repo/AuthKey_XXXXXXXXXX.p8 | gh secret set NOTARY_KEY_P8_BASE64 --env release-signing
+gh secret set NOTARY_KEY_ID --env release-signing
+gh secret set NOTARY_ISSUER_ID --env release-signing
 ```
 
-Optional: `DEVELOPER_ID_INSTALLER_P12_BASE64` and `DEVELOPER_ID_INSTALLER_PASSWORD`. Notarization secrets: see
-[NOTARIZATION.md](NOTARIZATION.md). Remove the exported file afterwards or keep it in a secure backup.
+Optional: `DEVELOPER_ID_INSTALLER_P12_BASE64` and `DEVELOPER_ID_INSTALLER_PASSWORD`. Repository secrets of the same
+names must be deleted (`gh secret delete NAME`), otherwise any workflow can still use them. Remove the exported
+files afterwards or keep them in a secure backup.
+
+Start a signed release with `gh workflow run release-signed.yml -f tag=vX.Y.Z`, then approve it on the run's page
+(*Review deployments*).
 
 ## Renewal
 

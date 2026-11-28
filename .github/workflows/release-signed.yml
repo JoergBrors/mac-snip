@@ -1,5 +1,5 @@
 # Optional, manual: signs and notarizes an existing version tag and puts the files into its DRAFT release.
-# Requires repository secrets (docs/RELEASE.md). Never publishes a release.
+# Requires the secrets of the "release-signing" environment (docs/SIGNING.md). Never publishes a release.
 name: Signed release
 
 on:
@@ -18,9 +18,10 @@ concurrency:
 
 jobs:
   signed:
-    # Convenience guard only; anyone with write access could change a workflow (docs/SIGNING.md).
     if: github.actor == github.repository_owner
     runs-on: xcode-27
+    # Holds the signing secrets; every run waits for the owner's approval and only starts from main (docs/SIGNING.md).
+    environment: release-signing
     permissions:
       contents: write
     steps:

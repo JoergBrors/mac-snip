@@ -1,8 +1,15 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
+## Repository
+
+`JoergBrors/mac-snip` is **public** since 2026-11-28 (created as private). A history scan found no keys,
+certificate files, passwords or e-mail address; name and team ID are visible. The environment `release-signing`
+(owner approval, no admin bypass, `main` only) was created for the signed workflow, which has never run. **Open:**
+the signing secrets still have to be set for that environment and removed from the repository secrets.
+
 ## Release 1.1.0
 
-Published 2026-11-28: <https://github.com/JoergBrors/mac-snip/releases/tag/v1.1.0> (private repository), tag on
+Published 2026-11-28: <https://github.com/JoergBrors/mac-snip/releases/tag/v1.1.0>, tag on
 commit `4f68895`. CI, `release.yml` run 46181157496 and `make release` succeeded (111 tests, 7 live checks
 skipped); app and DMG notarized, verdict RELEASABLE; the downloaded DMG matched its checksum, was stapled and
 accepted by Gatekeeper. Live checks were not rerun for this version. No universal build or PKG.
@@ -31,7 +38,7 @@ is now skipped on CI only when recognition returns nothing.
 
 ## Release 1.0.0
 
-Published 2026-11-28: <https://github.com/JoergBrors/mac-snip/releases/tag/v1.0.0> (private repository), tag on
+Published 2026-11-28: <https://github.com/JoergBrors/mac-snip/releases/tag/v1.0.0>, tag on
 commit `106081a`. Release notes: [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md).
 
 - `make release`: 82 tests (7 live checks skipped), app and DMG notarized, verdict RELEASABLE.
@@ -86,7 +93,7 @@ Statements about releases and GitHub in older sections below are superseded.
 
 Tag-only release workflow, release documentation and ADRs added. Screen Recording permission was confirmed by the
 system log and a ScreenCaptureKit capture ran; a report that ⌘V did not paste is **unresolved**. No tag has been
-pushed: the release workflow has never run. Repository `JoergBrors/mac-snip` (private) created; CI run
+pushed: the release workflow has never run. Repository `JoergBrors/mac-snip` created (private at that time); CI run
 46167390710 (tests, analysis, Docker checks on `xcode-27`) succeeded. Local: 67 tests, 0 failures.
 
 ## Capture frame

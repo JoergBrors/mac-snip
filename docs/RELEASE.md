@@ -60,6 +60,8 @@ including notarization, stapling, Gatekeeper and `syspolicy_check`.
 gh workflow run release-signed.yml -f tag=v1.0.0
 ```
 
+The run waits until the owner approves the `release-signing` environment.
+
 Neither workflow publishes a release. Certificates are imported into a temporary keychain that is deleted
 afterwards.
 

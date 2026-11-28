@@ -28,13 +28,8 @@ PKG). The app's result is stored in `submission-app.json`.
 
 ## GitHub Actions
 
-Create a team API key in App Store Connect (Users and Access → Integrations) and store:
-
-```bash
-base64 -i AuthKey_XXXXXXXXXX.p8 | gh secret set NOTARY_KEY_P8_BASE64
-gh secret set NOTARY_KEY_ID
-gh secret set NOTARY_ISSUER_ID
-```
+Create a team API key in App Store Connect (Users and Access → Integrations). Store it, its Key ID and Issuer ID as
+secrets of the `release-signing` environment: see [SIGNING.md](SIGNING.md#protected-environment).
 
 ## Troubleshooting
 

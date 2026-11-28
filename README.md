@@ -2,6 +2,8 @@
 
 A lightweight, native macOS screenshot tool for the menu bar. Press **⌃⌥W**, drag a region, paste with **⌘V**.
 
+- **On-device AI:** Apple Intelligence describes, structures and makes your screenshots searchable
+  ([details](#ai-features-on-your-mac))
 - Region, window, screen, all-screens and repeat-last capture (ScreenCaptureKit)
 - Delayed capture (0–60 s) that starts after the selection, so menus and tooltips can be captured
 - Clipboard and file output (PNG, JPEG, TIFF, HEIC) configured independently
@@ -11,6 +13,29 @@ A lightweight, native macOS screenshot tool for the menu bar. Press **⌃⌥W**,
 - English and German; no network access, telemetry or third-party dependencies
 
 Requirements: macOS 14 or newer. Built for Apple Silicon; a Universal Binary is optional.
+
+## AI features on your Mac
+
+Turn on the image history (*Settings → History*) and MacSnip turns screenshots into a searchable archive:
+
+- **Describes** the picture itself: what kind of image it is, layout, objects and highlights.
+- **Structures** it: title, summary, category, keywords and key facts.
+- **Reads** it: recognized text, links, e-mail addresses, phone numbers, dates and barcodes.
+- **Finds** it again: a browser with full-text search and filters, for captures and, optionally, clipboard images.
+- **Passes it on:** one `.metadaten.json` per saved image; share with description or text, with embedded metadata
+  or as a ZIP package.
+
+Everything runs **on your Mac** (Vision and Apple's on-device language model; no cloud, no Private Cloud Compute,
+no telemetry). The history is off by default and never uses more than 5 % of the disk.
+
+| macOS | What you get |
+| --- | --- |
+| 14 – 15 | text recognition, classification and extracted data |
+| 26 | additionally titles, summaries and facts from the recognized text |
+| 27 | additionally descriptions of the picture itself |
+
+Apple Intelligence rows need a supported Mac with Apple Intelligence enabled. AI output can be wrong. Image
+description has been tested on macOS 27; behaviour on older versions has not been verified.
 
 ## Download
 
