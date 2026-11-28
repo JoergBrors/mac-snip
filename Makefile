@@ -1,5 +1,7 @@
 .PHONY: bootstrap generate build build-debug build-release run test uitest install doctor signing-check sign dmg pkg \
-	notarize verify-release release publish validate docker-check clean check check-live
+	notarize verify-release release publish validate docker-check clean check check-live \
+	homebrew-init homebrew-check homebrew-generate homebrew-validate homebrew-test homebrew-dry-run homebrew-update \
+	release-all
 
 bootstrap: ; @Scripts/bootstrap.sh
 generate: ; @Scripts/generate-project.sh
@@ -29,6 +31,18 @@ notarize: ; @Scripts/release/notarize.sh $(ARTIFACT)
 verify-release: ; @Scripts/release/verify.sh
 release: ; @Scripts/release/release.sh
 publish: ; @Scripts/release/publish.sh
+
+# Homebrew distribution (docs/HOMEBREW.md). homebrew-test and homebrew-update (pushes to the tap) need CONFIRM=yes.
+homebrew-init: ; @Scripts/release/homebrew.sh init
+homebrew-check: ; @Scripts/release/homebrew.sh check
+homebrew-generate: ; @Scripts/release/homebrew.sh generate
+homebrew-validate: ; @Scripts/release/validate-homebrew.sh
+homebrew-test: ; @Scripts/release/homebrew.sh install-test
+homebrew-dry-run: ; @Scripts/release/update-homebrew.sh --dry-run
+homebrew-update: ; @Scripts/release/homebrew.sh update
+# Prepares everything locally (build, sign, notarize, verify, Homebrew dry run). Publishes nothing.
+release-all: release homebrew-dry-run
+	@echo "Nothing was published. See docs/RELEASE.md for the next step."
 
 validate: ; @Scripts/validate.sh
 docker-check:

@@ -1,5 +1,29 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
+## Capture Now
+
+Button in the floating countdown; unit tested, not yet tried on screen. The release build job now checks that the
+app version (shown in About) equals the version in `project.yml`.
+
+## Tag-triggered release
+
+A tag push is designed to publish and to push the cask to the tap (ADR 0014). Linted and locally dry-run only;
+**no tag run has happened**.
+
+## Homebrew and release pipeline (MacSnip changes not committed)
+
+| Item | Actual result (2026-11-28) |
+| --- | --- |
+| Tap `JoergBrors/homebrew-tap` | existed empty; initialized and pushed (`8887cc7`, `1c366e1`) |
+| Tap CI run 46191097704 | succeeded on macos-15 and macos-26 including install, verification, reinstall, uninstall of cask 1.2.0; first run failed (API rate limit), fixed |
+| Public release 1.2.0 | verified from an anonymous download |
+| `make homebrew-check`, `-validate`, `-dry-run` | passed; dry run: nothing to do |
+| `make homebrew-test`, `-update` | not run locally (need confirmation) |
+| `release.yml`, `homebrew-sync.yml` | linted only; **never run** (not pushed) |
+| Local checks | `make test` 120 tests, 7 skipped, 0 failures; `make validate`, `make docker-check`, actionlint passed |
+| Downgrade guard | `update-homebrew.sh --tag v1.1.0 --dry-run` refused |
+| `HOMEBREW_TAP_TOKEN` access | **unverified** |
+
 ## Release 1.2.0
 
 Published 2026-11-28: <https://github.com/JoergBrors/mac-snip/releases/tag/v1.2.0>, tag on commit `95543fc`. CI,

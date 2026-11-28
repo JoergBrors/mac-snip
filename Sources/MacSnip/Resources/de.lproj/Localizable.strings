@@ -235,3 +235,4 @@
 "pong.lost" = "Der Computer gewinnt. Leertaste für ein neues Spiel";
 "pong.help" = "Steuern: Maus, Pfeiltasten oder W/S · Pause: Leertaste · Wer zuerst %ld hat, gewinnt";
 "pong.back" = "Zurück";
+"countdown.now" = "Sofort aufnehmen";

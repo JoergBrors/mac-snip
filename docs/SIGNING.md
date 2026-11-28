@@ -76,10 +76,10 @@ contains it. For CI use **GitHub Actions secrets**:
 
 ### Protected environment
 
-The secrets belong in the environment **`release-signing`**, not in the repository secrets. The environment requires
-the owner's approval for every run, does not let administrators bypass it, and only accepts runs from `main`.
-`release-signed.yml` is the only workflow that names it. A person with write access could still change the workflow
-on `main`, so approve only runs whose commit you have checked.
+The Apple secrets belong in the environment **`release-signing`**, not in the repository secrets. It requires the
+owner's approval for every run, does not let administrators bypass it and only accepts runs from `main`. The signing
+job of `release.yml` is the only job that names it ([GITHUB-SIGNING.md](GITHUB-SIGNING.md)). A person with write
+access could still change a workflow on `main`, so approve only runs whose commit you have checked.
 
 Export yourself: Keychain Access → *My Certificates* → certificate with key → export as `.p12` with a strong,
 unique password, outside the repository. Then set each secret **for the environment**:
@@ -93,12 +93,9 @@ gh secret set NOTARY_KEY_ID --env release-signing
 gh secret set NOTARY_ISSUER_ID --env release-signing
 ```
 
-Optional: `DEVELOPER_ID_INSTALLER_P12_BASE64` and `DEVELOPER_ID_INSTALLER_PASSWORD`. Repository secrets of the same
-names must be deleted (`gh secret delete NAME`), otherwise any workflow can still use them. Remove the exported
-files afterwards or keep them in a secure backup.
-
-Start a signed release with `gh workflow run release-signed.yml -f tag=vX.Y.Z`, then approve it on the run's page
-(*Review deployments*).
+Repository secrets of the same names must not exist. The CI pipeline builds no PKG; use `make pkg` locally with an
+Installer certificate. Remove the exported files afterwards or keep them in a secure backup. Releases are started as
+described in [RELEASE.md](RELEASE.md#github-actions).
 
 ## Renewal
 

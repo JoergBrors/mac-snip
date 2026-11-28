@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 echo "ShellCheck";    shellcheck -x Scripts/*.sh Scripts/release/*.sh
+echo "Homebrew script tests"; bash Scripts/release/test-homebrew-scripts.sh
 echo "JSON";          for f in .devcontainer/devcontainer.json .vscode/*.json; do python3 -m json.tool "$f" >/dev/null; done
 echo "Property lists"; python3 -c 'import plistlib; [plistlib.load(open(f,"rb")) for f in ("Info.plist","MacSnip.entitlements")]'
 echo "Localization keys"

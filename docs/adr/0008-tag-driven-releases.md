@@ -1,6 +1,6 @@
 # ADR 0008: Releases only from version tags
 
-Status: accepted (2026-11-28), amended the same day
+Status: superseded in its workflow layout by [ADR 0013](0013-release-pipeline-and-homebrew.md)
 
 ## Amendment
 

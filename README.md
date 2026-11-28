@@ -39,6 +39,14 @@ description has been tested on macOS 27; behaviour on older versions has not bee
 
 ## Download
 
+With Homebrew ([details](docs/HOMEBREW.md)):
+
+```bash
+brew tap joergbrors/tap
+brew trust --cask joergbrors/tap/macsnip
+brew install --cask joergbrors/tap/macsnip
+```
+
 Notarized builds for Apple silicon are on the [Releases page](https://github.com/JoergBrors/mac-snip/releases).
 Installation: [release notes](docs/releases/v1.2.0.md).
 
@@ -76,7 +84,7 @@ ID and notarization: see [Signing](docs/SIGNING.md), [Notarization](docs/NOTARIZ
 
 [User guide](docs/USER-GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) ·
 [Testing](docs/TESTING.md) · [Permissions](docs/PERMISSIONS.md) · [Security](docs/SECURITY.md) ·
-[Releases](docs/RELEASE.md) · [Decisions (ADR)](docs/adr/README.md) ·
+[Releases](docs/RELEASE.md) · [Homebrew](docs/HOMEBREW.md) · [Decisions (ADR)](docs/adr/README.md) ·
 [Status and known limitations](IMPLEMENTATION_STATUS.md)
 
 MIT License.

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- *Capture Now* button in the countdown window.
+- Pushing a version tag releases automatically and updates the Homebrew tap.
+
 ## 1.2.0 – 2026-11-28
 
 Release notes: [docs/releases/v1.2.0.md](docs/releases/v1.2.0.md).

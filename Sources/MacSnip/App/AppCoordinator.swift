@@ -76,7 +76,9 @@ final class AppCoordinator {
     // MARK: Wiring
 
     private func buildUI() {
-        countdownPanel = CountdownPanelController { [weak self] in self?.capture.cancel() }
+        countdownPanel = CountdownPanelController(
+            onCaptureNow: { [weak self] in self?.capture.captureNow() },
+            onCancel: { [weak self] in self?.capture.cancel() })
         preview = PreviewController(encoder: encoder) { [weak self] image in self?.copyAgain(image) }
         let librarian = self.librarian
         let sharing = ShareController(encoder: encoder, clipboard: clipboard) { await librarian.analysis(for: $0) }

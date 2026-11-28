@@ -14,6 +14,8 @@
 | [0010](0010-build-output-location.md) | Keep intermediate app bundles out of Spotlight | accepted  |
 | [0011](0011-separate-debug-identifier.md) | Separate bundle identifier for Debug builds | accepted |
 | [0012](0012-image-library-and-on-device-analysis.md) | Opt-in image library with on-device analysis | accepted |
+| [0013](0013-release-pipeline-and-homebrew.md) | One release pipeline and Homebrew tap | accepted |
+| [0014](0014-tag-triggers-full-release.md) | A version tag triggers the complete release | accepted |
 
 New decisions get the next number with Context, Decision, Alternatives and Consequences. Superseded records
 are kept and marked.

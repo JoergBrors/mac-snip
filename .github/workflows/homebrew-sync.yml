@@ -1,0 +1,81 @@
+# Updates the cask in the Homebrew tap for a published release, after validating and test-installing it.
+# release.yml calls it with target=main (direct push). Run it by hand to recover from a failed update without
+# building or notarizing again; by default that only shows the change.
+name: Homebrew sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published tag (empty = latest release)
+        type: string
+      target:
+        description: dry-run (push nothing), main (push the cask) or pull-request
+        type: choice
+        options: [dry-run, main, pull-request]
+        default: dry-run
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      sha256:
+        type: string
+        required: true
+      target:
+        type: string
+        default: main
+    secrets:
+      HOMEBREW_TAP_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homebrew-sync
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update the cask
+    if: >-
+      github.actor == github.repository_owner &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: macos-15
+    env:
+      HOMEBREW_TAP_REPOSITORY: ${{ vars.HOMEBREW_TAP_REPOSITORY }}
+      HOMEBREW_CASK_NAME: ${{ vars.HOMEBREW_CASK_NAME }}
+      HOMEBREW_CASK_PATH: ${{ vars.HOMEBREW_CASK_PATH }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      TAG: ${{ inputs.tag }}
+      EXPECTED_SHA256: ${{ inputs.sha256 }}
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the release, generate, validate and test-install the cask (no tap credentials)
+        env:
+          GITHUB_API_TOKEN: ${{ github.token }}
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+        run: Scripts/release/update-homebrew.sh --tag "$TAG" --expected-sha256 "$EXPECTED_SHA256" --install-test --dry-run
+      - name: Push the cask to the tap
+        if: inputs.target != 'dry-run'
+        env:
+          GITHUB_API_TOKEN: ${{ github.token }}
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          [ -n "$HOMEBREW_TAP_TOKEN" ] || { echo "::error::HOMEBREW_TAP_TOKEN is not available"; exit 1; }
+          direct=""
+          if [ "$TARGET" = main ]; then direct="--direct"; fi
+          Scripts/release/update-homebrew.sh --tag "$TAG" --expected-sha256 "$EXPECTED_SHA256" --skip-validation $direct
+      - name: Report
+        if: always()
+        run: '[ ! -f dist/HOMEBREW-REPORT.md ] || cat dist/HOMEBREW-REPORT.md >> "$GITHUB_STEP_SUMMARY"'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: homebrew-report
+          path: dist/HOMEBREW-REPORT.md
+          if-no-files-found: ignore

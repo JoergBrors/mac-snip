@@ -1,46 +1,286 @@
-# Version tags only: builds unsigned test DMGs and creates a DRAFT release. Needs no secrets.
-# For Developer ID signed and notarized files run "Signed release" afterwards (see docs/RELEASE.md).
+# The single release pipeline (docs/RELEASE-ARCHITECTURE.md).
+#
+#   push of tag vX.Y.Z      build -> sign and notarize (approval) -> publish -> update the Homebrew tap
+#   dispatch mode=dry-run   build and test only (optionally of an existing tag)
+#   dispatch mode=draft     build -> sign and notarize (approval) -> draft release for review
+#   dispatch mode=publish   publish a reviewed draft -> update the Homebrew tap
+#
+# Signing, publishing and Homebrew run only for the repository owner, from a version tag or from main.
 name: Release
 
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: dry-run, draft (sign and prepare) or publish (an existing draft)
+        type: choice
+        options: [dry-run, draft, publish]
+        default: dry-run
+      tag:
+        description: Version tag, e.g. v1.3.0 (required for draft and publish)
+        type: string
+      confirm:
+        description: 'For publish only: type "publish vX.Y.Z"'
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  draft:
+  build:
+    name: Build and test
+    if: inputs.mode != 'publish'
     runs-on: xcode-27
-    permissions:
-      contents: write
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+      app_sha256: ${{ steps.package.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate version and source
+        id: source
+        env:
+          TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+          MODE: ${{ github.event_name == 'push' && 'auto' || inputs.mode }}
+        run: |
+          version="$(sed -n 's/.*MARKETING_VERSION: *"\([^"]*\)".*/\1/p' project.yml)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::invalid version in project.yml"; exit 1; }
+          if [ -n "$TAG" ]; then
+            [ "$TAG" = "v$version" ] || { echo "::error::tag does not match version $version"; exit 1; }
+          elif [ "$MODE" = draft ]; then
+            echo "::error::a tag is required for a draft"; exit 1
+          fi
+          if [ "$MODE" = draft ] || [ "$MODE" = auto ]; then
+            git merge-base --is-ancestor HEAD origin/main || { echo "::error::the tag is not part of main"; exit 1; }
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_27.2.app
       - name: Install XcodeGen
         run: command -v xcodegen || brew install xcodegen
-      - name: Check tag matches version
-        run: |
-          version="$(sed -n 's/.*MARKETING_VERSION: *"\([^"]*\)".*/\1/p' project.yml)"
-          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::tag $GITHUB_REF_NAME != v$version in project.yml"; exit 1; }
       - name: Test
         run: make test
-      - name: Build unsigned DMGs
+      - name: Build release app (ad-hoc signed, no credentials)
         env:
           CODESIGN_IDENTITY: "-"
-          ALLOW_UNSIGNED: "1"
+        run: make build-release
+      - name: Validate bundle and architecture
         run: |
-          for arch in arm64 universal; do
-            APP_ARCHITECTURE=$arch make build-release dmg
-          done
-      - name: Create draft release
+          app=dist/MacSnip.app
+          codesign --verify --deep --strict "$app"
+          [ "$(lipo -archs "$app/Contents/MacOS/MacSnip")" = arm64 ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = app.macsnip.MacSnip ]
+          # The About window shows exactly these values.
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+          build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
+          expected="$(sed -n 's/.*MARKETING_VERSION: *"\([^"]*\)".*/\1/p' project.yml)"
+          [ "$version" = "$expected" ] && [ -n "$build" ] || { echo "::error::app version $version ($build) differs from $expected"; exit 1; }
+          echo "App version shown in About: $version (build $build)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Package for the signing job
+        id: package
+        run: |
+          ditto -c -k --keepParent dist/MacSnip.app "$RUNNER_TEMP/MacSnip-unsigned.zip"
+          echo "sha256=$(shasum -a 256 "$RUNNER_TEMP/MacSnip-unsigned.zip" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-app
+          path: ${{ runner.temp }}/MacSnip-unsigned.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    name: Sign and notarize
+    needs: build
+    if: >-
+      github.actor == github.repository_owner &&
+      ((github.event_name == 'push' && github.ref_type == 'tag') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'draft' && github.ref == 'refs/heads/main'))
+    runs-on: xcode-27
+    environment: release-signing # waits for the owner's approval; holds all Apple credentials
+    env:
+      APPLE_DISTRIBUTION_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      APPLE_DISTRIBUTION_IDENTITY: ${{ vars.APPLE_SIGNING_IDENTITY }}
+      APP_ARCHITECTURE: arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Install create-dmg
+        run: command -v create-dmg || brew install create-dmg
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-app
+          path: ${{ runner.temp }}/unsigned
+      - name: Verify and unpack the build artifact
         env:
-          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.build.outputs.app_sha256 }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.sha256 --draft --verify-tag \
-            --title "MacSnip $GITHUB_REF_NAME" \
-            --notes "**Unsigned test build, not notarized.** Run the 'Signed release' workflow before publishing."
+          zip="$RUNNER_TEMP/unsigned/MacSnip-unsigned.zip"
+          [ "$(shasum -a 256 "$zip" | awk '{print $1}')" = "$EXPECTED" ] || { echo "::error::artifact checksum differs"; exit 1; }
+          mkdir -p dist && ditto -x -k "$zip" dist
+          test -d dist/MacSnip.app
+      - name: Import the Developer ID certificate into a temporary keychain
+        env:
+          P12_BASE64: ${{ secrets.DEVELOPER_ID_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+        run: |
+          [ -n "$P12_BASE64" ] && [ -n "$APPLE_DISTRIBUTION_TEAM_ID" ] || { echo "::error::secret or variable missing"; exit 1; }
+          umask 077
+          dir="$RUNNER_TEMP/credentials"; mkdir -p "$dir"
+          keychain="$dir/signing.keychain-db"
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          printf '%s' "$P12_BASE64" | base64 --decode > "$dir/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$dir/certificate.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$dir/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+      - name: Validate certificate chain, team and private key
+        run: make signing-check
+      - name: Sign (Developer ID, Hardened Runtime, timestamp)
+        run: make sign
+      - name: Notarize, package and verify
+        env:
+          P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          umask 077
+          export NOTARY_KEY="$RUNNER_TEMP/credentials/notary.p8"
+          trap 'rm -f "$NOTARY_KEY"' EXIT
+          printf '%s' "$P8_BASE64" | base64 --decode > "$NOTARY_KEY"
+          make notarize ARTIFACT=dist/MacSnip.app
+          make dmg
+          make notarize
+          make verify-release
+      - name: Keep notarization logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notarization-logs
+          path: dist/notarization/*.json
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: |
+            dist/MacSnip-*-arm64.dmg
+            dist/SHA256SUMS.txt
+            dist/RELEASE-REPORT.md
+          if-no-files-found: error
+          retention-days: 30
+      - name: Remove all credential material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/credentials/signing.keychain-db" 2>/dev/null || true
+          rm -rf "${RUNNER_TEMP:?}/credentials"
+
+  release:
+    name: GitHub release
+    needs: [build, sign]
+    if: >-
+      !cancelled() && github.actor == github.repository_owner &&
+      ((github.event_name == 'push' && needs.sign.result == 'success') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      ((inputs.mode == 'draft' && needs.sign.result == 'success') || inputs.mode == 'publish')))
+    runs-on: macos-15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+      MODE: ${{ github.event_name == 'push' && 'auto' || inputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate inputs and refuse published releases
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::invalid tag"; exit 1; }
+          if [ "$MODE" = publish ] && [ "$CONFIRM" != "publish $TAG" ]; then
+            echo "::error::to publish, set confirm to: publish $TAG"; exit 1
+          fi
+          state="$(gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null || echo none)"
+          [ "$state" != false ] || { echo "::error::$TAG is already published; published files are never replaced"; exit 1; }
+          [ "$MODE" != publish ] || [ "$state" = true ] || { echo "::error::there is no draft for $TAG"; exit 1; }
+      - name: Download the signed files
+        if: env.MODE != 'publish'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: files
+      - name: Create or update the draft
+        if: env.MODE != 'publish'
+        run: |
+          (cd files && shasum -a 256 -c SHA256SUMS.txt)
+          notes="docs/releases/$TAG.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" files/* --clobber # still a draft
+          elif [ -f "$notes" ]; then
+            gh release create "$TAG" files/* --draft --verify-tag --title "MacSnip ${TAG#v}" --notes-file "$notes"
+          else
+            gh release create "$TAG" files/* --draft --verify-tag --title "MacSnip ${TAG#v}" --generate-notes
+          fi
+          if [ "$MODE" = draft ]; then
+            echo "Draft prepared. Review it, then run this workflow with mode=publish." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Verify the draft and publish it
+        if: env.MODE != 'draft'
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          mkdir files && gh release download "$TAG" -D files
+          dmg="files/MacSnip-${TAG#v}-arm64.dmg"
+          [ -f "$dmg" ] && [ -f files/RELEASE-REPORT.md ] || { echo "::error::draft lacks the signed files"; exit 1; }
+          if ls files/*unsigned* >/dev/null 2>&1; then echo "::error::draft contains unsigned files"; exit 1; fi
+          (cd files && shasum -a 256 -c SHA256SUMS.txt)
+          grep -q '^\*\*Verdict: RELEASABLE\*\*' files/RELEASE-REPORT.md
+          xcrun stapler validate "$dmg"
+          spctl --assess --type open --context context:primary-signature "$dmg"
+          codesign --display --verbose=4 "$dmg" 2>&1 | grep -x "TeamIdentifier=$TEAM_ID"
+          echo "sha256=$(shasum -a 256 "$dmg" | awk '{print $1}')" >> "$GITHUB_ENV"
+          gh release edit "$TAG" --draft=false --prerelease=false
+      - name: Verify the public download
+        if: env.MODE != 'draft'
+        env:
+          GITHUB_API_TOKEN: ${{ github.token }}
+        run: |
+          Scripts/release/verify-public-release.sh --tag "$TAG" --expected-sha256 "$sha256" --out release.env
+          grep -E '^(VERSION|DOWNLOAD_URL|SHA256)=' release.env >> "$GITHUB_OUTPUT"
+          cat release.env >> "$GITHUB_STEP_SUMMARY"
+        id: public
+    outputs:
+      version: ${{ steps.public.outputs.VERSION }}
+      url: ${{ steps.public.outputs.DOWNLOAD_URL }}
+      sha256: ${{ steps.public.outputs.SHA256 }}
+
+  homebrew:
+    name: Homebrew update
+    needs: release
+    if: >-
+      !cancelled() && needs.release.result == 'success' &&
+      (github.event_name == 'push' || inputs.mode == 'publish')
+    uses: ./.github/workflows/homebrew-sync.yml
+    with:
+      tag: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+      sha256: ${{ needs.release.outputs.sha256 }}
+      target: main
+    secrets:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

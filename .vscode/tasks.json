@@ -136,6 +136,72 @@
       "type": "shell",
       "command": "make check-live",
       "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Check Environment",
+      "type": "shell",
+      "command": "make doctor",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Build and Test",
+      "type": "shell",
+      "command": "make build test",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Check Signing",
+      "type": "shell",
+      "command": "make signing-check",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Prepare Release",
+      "type": "shell",
+      "command": "make release-all",
+      "problemMatcher": []
+    },
+    {
+      "label": "MacSnip: Validate Release",
+      "type": "shell",
+      "command": "make verify-release",
+      "problemMatcher": []
+    },
+    {
+      "label": "Homebrew: Initialize Repository",
+      "type": "shell",
+      "command": "make homebrew-init",
+      "problemMatcher": []
+    },
+    {
+      "label": "Homebrew: Generate Cask",
+      "type": "shell",
+      "command": "make homebrew-generate",
+      "problemMatcher": []
+    },
+    {
+      "label": "Homebrew: Validate Cask",
+      "type": "shell",
+      "command": "make homebrew-validate",
+      "problemMatcher": []
+    },
+    {
+      "label": "Homebrew: Test Installation",
+      "type": "shell",
+      "command": "make homebrew-test CONFIRM=yes",
+      "problemMatcher": []
+    },
+    {
+      "label": "Homebrew: Dry Run",
+      "type": "shell",
+      "command": "make homebrew-dry-run",
+      "problemMatcher": []
+    },
+    {
+      "label": "Homebrew: Synchronize Release",
+      "type": "shell",
+      "command": "make homebrew-update CONFIRM=yes",
+      "problemMatcher": []
     }
   ]
 }

@@ -31,4 +31,7 @@ dmg | notarize | verify-release | release`. `make publish` only with the user's 
 - Keep `IMPLEMENTATION_STATUS.md` current.
 - Checklist items live in `Scripts/checklist.py`; renaming a mapped test requires updating it (`make check`).
 - Record architectural decisions in `docs/adr/`.
-- Releases come only from `vX.Y.Z` tags (`docs/RELEASE.md`). Never push a tag without being asked.
+- Releases come only from `vX.Y.Z` tags (`docs/RELEASE.md`). **Pushing such a tag publishes the release and updates
+  the Homebrew tap**: never push a tag without being asked.
+- Never publish or push to `homebrew-tap` by hand without approval. Fix the cask generator rather than a generated
+  cask. Pin external actions to commit SHAs.

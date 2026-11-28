@@ -235,3 +235,4 @@
 "pong.lost" = "The computer wins. Space for a new match";
 "pong.help" = "Move: mouse, arrow keys or W/S · Pause: Space · First to %ld wins";
 "pong.back" = "Back";
+"countdown.now" = "Capture Now";

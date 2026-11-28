@@ -85,6 +85,14 @@ final class PongTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(totalPlayer, 15)
     }
 
+    func testAboutTextContainsVersionAndBuildInBothLanguages() {
+        let info = AppInfo()
+        for language in ["de", "en"] {
+            let text = L10n.t("about.version", in: language, info.version, info.build)
+            XCTAssertTrue(text.contains(info.version) && text.contains(info.build), text)
+        }
+    }
+
     func testAboutShowsBundleVersion() {
         let info = AppInfo()
         XCTAssertEqual(info.version, Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)

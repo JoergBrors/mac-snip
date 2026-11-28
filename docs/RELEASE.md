@@ -9,16 +9,8 @@ Setup: [SIGNING.md](SIGNING.md) and [NOTARIZATION.md](NOTARIZATION.md). Signing 
 2. `make release` runs doctor, signing check, tests, build, sign, app notarization, DMG, DMG
    notarization, optional PKG and verification. It stops at the first failure and publishes nothing.
 3. Review `dist/RELEASE-REPORT.md` and test the DMG on a Mac.
-4. After approval, tag and publish:
-
-```bash
-git tag -a v1.0.0 -m "MacSnip 1.0.0"
-git push origin main v1.0.0        # also starts the unsigned draft workflow
-make publish                       # asks for confirmation; uploads to the draft release
-```
-
-`make publish` requires a clean tree, the tag at `HEAD` and on `origin`, and a passing verification. It only
-creates or updates a **draft**; publish it on GitHub. A report from `make release` made before committing says so.
+4. Publishing is done by pushing the version tag (see *GitHub Actions*). `make publish` remains for uploading a
+local build to a draft of an already existing tag whose pipeline did not publish.
 
 Universal build: `APP_ARCHITECTURE=universal make release` (publish with the same variable).
 
@@ -38,7 +30,7 @@ Write `docs/releases/v<version>.md` (German and English) and commit it before ta
 gh release edit v<version> --notes-file docs/releases/v<version>.md
 ```
 
-Remove the `-unsigned` files of the tag workflow from the draft, then publish it.
+Then publish it.
 
 ## Output
 
@@ -50,20 +42,34 @@ including notarization, stapling, Gatekeeper and `syspolicy_check`.
 
 ## GitHub Actions
 
-| Workflow | Trigger | Result |
-| --- | --- | --- |
-| `build.yml` | commit, pull request | checks, tests, analysis |
-| `release.yml` | tag `vX.Y.Z` | **draft** release with `-unsigned` test DMGs; no secrets |
-| `release-signed.yml` | manual, with a tag | signs, notarizes, verifies; replaces files in the draft |
+One pipeline, `release.yml` ([architecture](RELEASE-ARCHITECTURE.md), [signing setup](GITHUB-SIGNING.md)):
+
+| Trigger | Result |
+| --- | --- |
+| commit, pull request (`build.yml`) | checks, tests, analysis |
+| **push of tag `vX.Y.Z`** | build, sign and notarize (one approval), **publish, update the Homebrew tap** |
+| dispatch `dry-run` | build and test (optionally of a tag) |
+| dispatch `draft` | signed and notarized files in a draft release for review |
+| dispatch `publish` | publishes that draft and updates the tap |
+
+### Release by tag
 
 ```bash
-gh workflow run release-signed.yml -f tag=v1.0.0
+# 1. bump MARKETING_VERSION and CURRENT_PROJECT_VERSION in project.yml, write docs/releases/vX.Y.Z.md
+#    and the changelog, commit and push to main
+# 2. wait for CI, then:
+git tag -a vX.Y.Z -m "MacSnip X.Y.Z" && git push origin vX.Y.Z
+# 3. approve the "release-signing" deployment on the run page (GitHub sends a notification)
 ```
 
-The run waits until the owner approves the `release-signing` environment.
+Everything else is automatic. **A pushed tag publishes a public release.** The tag must equal the version in
+`project.yml` and be part of `main`. Without release notes file, notes are generated.
 
-Neither workflow publishes a release. Certificates are imported into a temporary keychain that is deleted
-afterwards.
+For a review before publication, push no tag trigger by hand: create the tag on GitHub only when you intend to
+publish, or use `make release` and `make publish` locally. The manual `draft`/`publish` dispatches need an existing
+tag and are meant for repeating a failed release.
+
+Do not combine the tag with `make publish`: the pipeline creates the release itself.
 
 ## Installation for users
 
@@ -77,4 +83,6 @@ installer.
 | tag differs from version | delete the tag, fix `project.yml`, tag again |
 | `create-dmg` layout missing | allow the terminal to control Finder; see `build.noindex/create-dmg.log`. A plain DMG is the fallback |
 | `NOT RELEASABLE` | see the failed rows and `dist/notarization/verification.log` |
-| draft already published | publish a new version instead |
+| release already published | publish a new version instead |
+| pipeline failed before publishing | fix the cause, then *Re-run failed jobs* |
+| Homebrew update failed | [HOMEBREW.md](HOMEBREW.md#recovery) |

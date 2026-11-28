@@ -8,6 +8,7 @@ final class CountdownModel: ObservableObject {
 
 private struct CountdownBadge: View {
     @ObservedObject var model: CountdownModel
+    var onCaptureNow: () -> Void
     var onCancel: () -> Void
 
     var body: some View {
@@ -16,8 +17,13 @@ private struct CountdownBadge: View {
                 .font(.system(size: 56, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .accessibilityLabel(L10n.t("countdown.accessibility", model.remaining))
-            Button(L10n.t("countdown.cancel"), action: onCancel)
-                .keyboardShortcut(.cancelAction)
+            HStack(spacing: 10) {
+                Button(L10n.t("countdown.now"), action: onCaptureNow)
+                    .buttonStyle(.borderedProminent)
+                Button(L10n.t("countdown.cancel"), action: onCancel)
+                    .keyboardShortcut(.cancelAction)
+            }
+            .fixedSize()
         }
         .padding(.horizontal, 28).padding(.vertical, 16)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
@@ -30,9 +36,13 @@ private struct CountdownBadge: View {
 final class CountdownPanelController {
     private var panel: NSPanel?
     private let model = CountdownModel()
+    private let onCaptureNow: () -> Void
     private let onCancel: () -> Void
 
-    init(onCancel: @escaping () -> Void) { self.onCancel = onCancel }
+    init(onCaptureNow: @escaping () -> Void = {}, onCancel: @escaping () -> Void) {
+        self.onCaptureNow = onCaptureNow
+        self.onCancel = onCancel
+    }
 
     func update(remaining: Int) {
         model.remaining = remaining
@@ -46,7 +56,7 @@ final class CountdownPanelController {
     }
 
     private func makePanel() {
-        let host = NSHostingView(rootView: CountdownBadge(model: model, onCancel: onCancel))
+        let host = NSHostingView(rootView: CountdownBadge(model: model, onCaptureNow: onCaptureNow, onCancel: onCancel))
         let size = host.fittingSize
         let p = NSPanel(contentRect: NSRect(origin: .zero, size: CGSize(width: max(size.width, 150), height: size.height)),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)

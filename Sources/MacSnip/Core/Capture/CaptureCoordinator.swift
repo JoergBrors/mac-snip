@@ -43,6 +43,8 @@ final class CaptureCoordinator {
     private(set) var machine = CaptureStateMachine()
     private var task: Task<Void, Never>?
     private var displayChanged = false
+    private var countdownTask: Task<Void, Error>?
+    private var skipRequested = false
 
     /// True from `start` until the operation has been cleaned up (also before the first state change).
     var isBusy: Bool { task != nil }
@@ -88,6 +90,13 @@ final class CaptureCoordinator {
         task?.cancel()
         regionSelector.cancel()
         windowSelector.cancel()
+    }
+
+    /// Ends a running countdown early and continues with the capture (or the selection) at once.
+    func captureNow() {
+        guard machine.state == .countingDown, let countdownTask else { return }
+        skipRequested = true
+        countdownTask.cancel()
     }
 
     /// Awaitable completion, used by tests.
@@ -193,15 +202,28 @@ final class CaptureCoordinator {
 
     private func countdown(seconds: Int, signature: String) async throws {
         try set(.countingDown)
-        let box = self
-        try await countdownService.run(seconds: seconds, tickInterval: tickInterval) { remaining in
-            box.hooks.countdown(remaining)
-            if box.geometry.configurationSignature() != signature {
-                box.displayChanged = true
-                box.task?.cancel()
+        skipRequested = false
+        let service = countdownService, interval = tickInterval
+        // A child task of its own, so that "capture now" can end the countdown without cancelling the capture.
+        let running = Task { @MainActor [weak self] in
+            try await service.run(seconds: seconds, tickInterval: interval) { remaining in
+                guard let self else { return }
+                self.hooks.countdown(remaining)
+                if self.geometry.configurationSignature() != signature {
+                    self.displayChanged = true
+                    self.task?.cancel()
+                }
             }
         }
+        countdownTask = running
+        defer { countdownTask = nil }
+        do {
+            try await withTaskCancellationHandler { try await running.value } onCancel: { running.cancel() }
+        } catch is CancellationError where skipRequested && !Task.isCancelled && !displayChanged {
+            // Skipped on request.
+        }
         hooks.countdown(nil)
+        try Task.checkCancellation()
         if displayChanged { throw CancellationError() }
     }
 

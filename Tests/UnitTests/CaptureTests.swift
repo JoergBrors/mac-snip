@@ -117,6 +117,55 @@ final class CaptureCoordinatorTests: XCTestCase {
         XCTAssertEqual(ticks, [1, 0])
     }
 
+    private func startAndWaitForCountdown() async -> Task<Void, Never> {
+        XCTAssertTrue(coordinator.start(mode: .region))
+        while ticks.isEmpty { await Task.yield() }
+        let pending = Task { await coordinator.waitUntilIdle() }
+        await Task.yield()
+        return pending
+    }
+
+    func testCaptureNowSkipsTheRemainingCountdown() async {
+        settings.settings.delaySeconds = 60
+        var frameVisible = false
+        coordinator.hooks.highlight = { frameVisible = $0 != nil }
+        let pending = await startAndWaitForCountdown()
+        coordinator.captureNow()
+        coordinator.captureNow() // a double click has no further effect
+        await pending.value
+        XCTAssertEqual(log.events, ["select", "tick60", "capture"])
+        XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(capturer.plans.count, 1)
+        XCTAssertFalse(frameVisible)
+        XCTAssertTrue(errors.isEmpty)
+        XCTAssertEqual(coordinator.state, .idle)
+    }
+
+    func testCaptureNowBeforeSelectionOpensTheSelection() async {
+        settings.settings.delaySeconds = 60
+        settings.settings.delayTiming = .beforeSelection
+        let pending = await startAndWaitForCountdown()
+        coordinator.captureNow()
+        await pending.value
+        XCTAssertEqual(log.events, ["tick60", "select", "capture"])
+    }
+
+    func testCancelAfterCaptureNowStillCancels() async {
+        settings.settings.delaySeconds = 60
+        let pending = await startAndWaitForCountdown()
+        coordinator.captureNow()
+        coordinator.cancel()
+        await pending.value
+        XCTAssertTrue(results.isEmpty)
+        XCTAssertEqual(clipboard.images, 0)
+    }
+
+    func testCaptureNowWhileIdleDoesNothing() async {
+        coordinator.captureNow()
+        XCTAssertFalse(coordinator.isBusy)
+        XCTAssertTrue(log.events.isEmpty)
+    }
+
     func testDelayBeforeSelection() async {
         settings.settings.delaySeconds = 1
         settings.settings.delayTiming = .beforeSelection

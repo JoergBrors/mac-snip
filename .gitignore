@@ -18,3 +18,6 @@ buildServer.json
 config/signing.env
 *.cer
 *.certSigningRequest
+*.env.local
+*.pem
+*.key
