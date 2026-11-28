@@ -1,6 +1,6 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
-## Latest change: signing and release infrastructure (not committed)
+## Latest change: signing and release infrastructure
 
 | Step | Actual result |
 | --- | --- |
@@ -16,7 +16,8 @@
 | universal DMG | signed only, **not notarized** |
 | `make publish` | refused earlier (uncommitted changes); not rerun |
 | installing and starting the notarized app | not done |
-| new or changed GitHub workflows | linted only; never run |
+| CI (`build.yml`) after commit and push | first run failed in analysis (no certificate), fixed; run 46171999418 succeeded |
+| `release.yml`, `release-signed.yml` | linted only; never run |
 
 Statements about releases and GitHub in older sections below are superseded.
 
