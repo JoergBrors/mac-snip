@@ -29,6 +29,7 @@ struct MenuActions {
     var selectFolder: () -> Void
     var openFolder: () -> Void
     var openURL: (URL) -> Void
+    var rescanCameras: () -> Void
     var openLast: () -> Void
     var cancel: () -> Void
     var settings: () -> Void
@@ -43,6 +44,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let actions: MenuActions
     private let recents: () -> [URL]
     private let isBusy: () -> Bool
+    /// Availability and the listed cameras; nil when the indicator is switched off.
+    var cameraStatus: () -> (summary: CameraStatus.Summary, names: [String])? = { nil }
 
     init(model: SettingsModel, actions: MenuActions, recents: @escaping () -> [URL], isBusy: @escaping () -> Bool) {
         self.model = model
@@ -93,6 +96,23 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             })
         }
         menu.addItem(ClosureMenuItem(title: L10n.t("menu.analyzeFile")) { [actions] in actions.analyzeFile() })
+        if let camera = cameraStatus() {
+            let item = NSMenuItem(title: CameraStatus.text(camera.summary), action: nil, keyEquivalent: "")
+            item.image = NSImage(systemSymbolName: camera.summary == .phoneListed ? "iphone"
+                : camera.summary == .accessDenied || camera.summary == .none ? "video.slash" : "video",
+                                 accessibilityDescription: nil)
+            let submenu = NSMenu()
+            submenu.autoenablesItems = false
+            for name in camera.names {
+                let entry = NSMenuItem(title: name, action: nil, keyEquivalent: "")
+                entry.isEnabled = false
+                submenu.addItem(entry)
+            }
+            submenu.addItem(ClosureMenuItem(title: L10n.t("camera.rescan")) { [actions] in actions.rescanCameras() })
+            submenu.addItem(ClosureMenuItem(title: L10n.t("menu.settings")) { [actions] in actions.settings() })
+            item.submenu = submenu
+            menu.addItem(item)
+        }
         menu.addItem(.separator())
 
         let delayItem = NSMenuItem(title: L10n.t("menu.delay"), action: nil, keyEquivalent: "")

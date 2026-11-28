@@ -104,6 +104,14 @@ leaving Bluetooth range, connect it by cable once to add it back.
 While MacSnip is open it shows when the camera sends no picture (call, unlocked or paused iPhone) and reconnects. If
 the iPhone disappears, another camera is used and named; the iPhone is used again when it returns.
 
+#### Status, notifications and diagnostics
+
+The menu shows whether an iPhone camera is listed; its submenu lists the cameras and refreshes the list. *Settings →
+Camera* shows permission status and troubleshooting hints and offers the preferred camera, automatic reconnection,
+the menu indicator, notifications (off by default) and diagnostics. *Refresh camera list* reads macOS's list again;
+it cannot make macOS search. MacSnip cannot tell why a camera is missing, whether the iPhone is locked or how it is
+connected. After three unsuccessful automatic reconnections use *Try Again*.
+
 ### Saving
 
 Enable *Save to File* and pick a folder (default `~/Pictures/MacSnip`); OneDrive and iCloud Drive work like any
@@ -227,6 +235,15 @@ neu starten. Nach *Trennen* auf dem iPhone oder außerhalb der Bluetooth-Reichwe
 MacSnip zeigt bei geöffnetem Fenster an, wenn die Kamera kein Bild liefert (Anruf, entsperrtes oder pausiertes
 iPhone), und verbindet neu. Verschwindet das iPhone, wird eine andere Kamera verwendet und genannt; kehrt es zurück,
 wird es wieder genutzt.
+
+#### Status, Mitteilungen und Diagnose
+
+Das Menü zeigt, ob eine iPhone-Kamera gemeldet wird; das Untermenü listet die Kameras und aktualisiert die Liste.
+*Einstellungen → Kamera* zeigt Berechtigung und Hinweise zur Fehlersuche und bietet bevorzugte Kamera, automatisches
+Neuverbinden, Menüanzeige, Mitteilungen (anfangs aus) und Diagnose. *Kameraliste aktualisieren* liest die Liste von
+macOS neu ein; eine Suche kann es nicht auslösen. MacSnip kann nicht erkennen, warum eine Kamera fehlt, ob das
+iPhone gesperrt ist oder wie es verbunden ist. Nach drei erfolglosen automatischen Versuchen *Erneut versuchen*
+wählen.
 
 ### Speichern
 

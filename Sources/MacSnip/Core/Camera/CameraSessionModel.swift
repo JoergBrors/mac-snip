@@ -40,14 +40,20 @@ final class CameraSessionModel: ObservableObject {
 
     static let startAttempts = 3
     /// Checks without a picture before the interruption is shown, and between two reconnection attempts.
-    static let missesBeforeInterruption = 3
-    static let missesBetweenReconnects = 8
+    static let missesBeforeInterruption = 2
+    static let missesBetweenReconnects = 4
+    /// After this many automatic restarts of a silent camera MacSnip waits for an event or the user.
+    static let maximumReconnects = 3
+    private var reconnects = 0
+    private let autoReconnect: () -> Bool
+    /// The running camera stopped sending pictures.
+    var onInterruption: (CameraDevice) -> Void = { _ in }
 
     private let provider: CameraProviding
     private let countdown: Countdowning
     private let tick: Duration
     private let remembered: () -> String?
-    private let remember: (String) -> Void
+    private let remember: (CameraDevice) -> Void
     /// Exports, records and analyzes a shot; returns the saved file, if any.
     var process: (CameraShot, _ batch: Bool) async -> URL? = { _, _ in nil }
     private var captureTask: Task<Void, Never>?
@@ -60,8 +66,9 @@ final class CameraSessionModel: ObservableObject {
     private var generation = 0
 
     init(provider: CameraProviding, countdown: Countdowning = CountdownService(), tick: Duration = .seconds(1),
-         healthInterval: Duration = .seconds(1), retryDelay: Duration = .seconds(1),
-         remembered: @escaping () -> String? = { nil }, remember: @escaping (String) -> Void = { _ in }) {
+         healthInterval: Duration = .seconds(2), retryDelay: Duration = .seconds(1),
+         remembered: @escaping () -> String? = { nil }, remember: @escaping (CameraDevice) -> Void = { _ in },
+         autoReconnect: @escaping () -> Bool = { true }) {
         self.provider = provider
         self.countdown = countdown
         self.tick = tick
@@ -69,6 +76,7 @@ final class CameraSessionModel: ObservableObject {
         self.retryDelay = retryDelay
         self.remembered = remembered
         self.remember = remember
+        self.autoReconnect = autoReconnect
     }
 
     var isOpen: Bool { state != .closed }
@@ -96,7 +104,7 @@ final class CameraSessionModel: ObservableObject {
             return
         }
         state = .starting
-        provider.observeDevices { [weak self] in Task { @MainActor in await self?.devicesChanged() } }
+        provider.observeDevices { [weak self] event in Task { @MainActor in await self?.handle(event) } }
         devices = provider.devices()
         monitorHealth()
         await start(CameraSelection.choose(from: devices, remembered: remembered()))
@@ -104,15 +112,67 @@ final class CameraSessionModel: ObservableObject {
 
     func select(_ id: String) async {
         guard isOpen, !isBusy, id != selected?.id, let device = devices.first(where: { $0.id == id }) else { return }
-        remember(id)
+        remember(device)
         notice = nil
+        reconnects = 0
         await start(device)
     }
 
     /// Starts the selected camera again after a failure.
     func retry() async {
-        guard case .failed = state else { return }
+        switch state {
+        case .failed, .interrupted:
+            reconnects = 0
+            await start(selected)
+        default: return
+        }
+    }
+
+    /// The preferred camera is set but macOS does not list it right now.
+    var preferredIsMissing: Bool {
+        guard let id = remembered() else { return false }
+        return !devices.contains { $0.id == id }
+    }
+
+    /// Reads the list again on the user's request.
+    func rescan() async {
+        guard isOpen else { return }
+        provider.rescan()
+        await devicesChanged()
+    }
+
+    func handle(_ event: CameraEvent) async {
+        guard isOpen else { return }
+        switch event {
+        case .devicesChanged: await devicesChanged()
+        case .availabilityChanged, .interruptionEnded: await checkHealth()
+        case .interrupted: if state == .ready { interrupt() }
+        case .runtimeError:
+            guard state == .ready || state == .interrupted else { return }
+            interrupt()
+            await reconnect()
+        }
+    }
+
+    private func interrupt() {
+        guard state != .interrupted else { return }
+        state = .interrupted
+        if let selected { onInterruption(selected) }
+    }
+
+    /// One bounded, automatic restart of the selected camera.
+    private func reconnect() async {
+        guard autoReconnect(), reconnects < Self.maximumReconnects, let selected else { return }
+        reconnects += 1
         await start(selected)
+        let session = generation
+        guard state == .ready else { return }
+        try? await Task.sleep(for: retryDelay) // the first picture takes a moment
+        let delivering = await provider.isDelivering()
+        if session == generation, state == .ready, !delivering {
+            misses = Self.missesBeforeInterruption
+            state = .interrupted // still the same interruption: not reported again
+        }
     }
 
     private func start(_ device: CameraDevice?) async {
@@ -158,9 +218,10 @@ final class CameraSessionModel: ObservableObject {
         let preferred = CameraSelection.choose(from: devices, remembered: remembered())
         if let selected, devices.contains(where: { $0.id == selected.id }) {
             // Return to the preferred camera when it reappears, but never in the middle of a capture.
-            if let preferred, preferred.id != selected.id, !isBusy,
+            if autoReconnect(), let preferred, preferred.id != selected.id, !isBusy,
                !before.contains(where: { $0.id == preferred.id }) {
                 notice = L10n.t("camera.notice.returned", preferred.name)
+                reconnects = 0
                 await start(preferred)
             } else if case .failed = state {
                 await start(selected)
@@ -171,6 +232,7 @@ final class CameraSessionModel: ObservableObject {
             notice = preferred.map { L10n.t("camera.notice.switched", lost.name, $0.name) }
                 ?? L10n.t("camera.notice.lost", lost.name)
         }
+        reconnects = 0
         await start(preferred)
     }
 
@@ -186,7 +248,7 @@ final class CameraSessionModel: ObservableObject {
         }
     }
 
-    /// Detects a camera that is listed but silent (locked away, paused, weak connection) and reconnects.
+    /// Detects a camera that is listed but silent; no event reports that. Runs only while the window is open.
     func checkHealth() async {
         guard state == .ready || state == .interrupted else { return }
         let session = generation
@@ -194,19 +256,15 @@ final class CameraSessionModel: ObservableObject {
         guard session == generation, state == .ready || state == .interrupted else { return }
         if delivering {
             misses = 0
+            reconnects = 0
             if state == .interrupted { state = .ready }
             return
         }
         misses += 1
-        if misses >= Self.missesBeforeInterruption { state = .interrupted }
-        if misses >= Self.missesBeforeInterruption + Self.missesBetweenReconnects, let selected {
-            await start(selected)
-            // Stay "interrupted" until pictures actually arrive again.
-            try? await Task.sleep(for: retryDelay)
-            if state == .ready, !(await provider.isDelivering()) {
-                misses = Self.missesBeforeInterruption
-                state = .interrupted
-            }
+        if misses >= Self.missesBeforeInterruption { interrupt() }
+        if misses >= Self.missesBeforeInterruption + Self.missesBetweenReconnects {
+            misses = Self.missesBeforeInterruption
+            await reconnect()
         }
     }
 

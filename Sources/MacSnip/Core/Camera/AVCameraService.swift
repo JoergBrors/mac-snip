@@ -21,10 +21,22 @@ final class AVCameraService: NSObject, CameraProviding, @unchecked Sendable {
     static let photoTimeout: Duration = .seconds(8)
 
     /// Lists cameras without activating any of them; its `devices` is key-value observable.
-    private lazy var discovery = AVCaptureDevice.DiscoverySession(
-        deviceTypes: [.continuityCamera, .deskViewCamera, .builtInWideAngleCamera, .external],
-        mediaType: .video, position: .unspecified)
+    private lazy var discovery = AVCameraService.makeDiscovery()
+    private var eventHandler: (@Sendable (CameraEvent) -> Void)?
+    private var suspensionObservation: NSKeyValueObservation?
     private var devicesObservation: NSKeyValueObservation?
+
+    private static func makeDiscovery() -> AVCaptureDevice.DiscoverySession {
+        AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.continuityCamera, .deskViewCamera, .builtInWideAngleCamera, .external],
+            mediaType: .video, position: .unspecified)
+    }
+
+    private static func kind(of device: AVCaptureDevice) -> CameraKind {
+        if device.deviceType == .deskViewCamera { return .deskView }
+        if device.isContinuityCamera { return .continuity }
+        return device.deviceType == .builtInWideAngleCamera ? .builtIn : .external
+    }
 
     func authorization() -> CameraAuthorization {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -38,27 +50,57 @@ final class AVCameraService: NSObject, CameraProviding, @unchecked Sendable {
     func requestAccess() async -> Bool { await AVCaptureDevice.requestAccess(for: .video) }
 
     func devices() -> [CameraDevice] {
-        discovery.devices.map { device in
-            let kind: CameraKind = if device.deviceType == .deskViewCamera { .deskView }
-                else if device.isContinuityCamera { .continuity }
-                else if device.deviceType == .builtInWideAngleCamera { .builtIn }
-                else { .external }
-            return CameraDevice(id: device.uniqueID, name: device.localizedName, kind: kind)
+        discovery.devices.map {
+            CameraDevice(id: $0.uniqueID, name: $0.localizedName, kind: Self.kind(of: $0))
         }
     }
 
-    func observeDevices(_ handler: @escaping @Sendable () -> Void) {
+    func diagnostics() -> [CameraDiagnostics] {
+        func largest(_ sizes: [CMVideoDimensions]) -> CGSize? {
+            CameraSelection.largest(sizes).map { CGSize(width: Int($0.width), height: Int($0.height)) }
+        }
+        return discovery.devices.map { device in
+            CameraDiagnostics(
+                id: device.uniqueID, name: device.localizedName, kind: Self.kind(of: device), modelID: device.modelID,
+                manufacturer: device.manufacturer, isConnected: device.isConnected, isSuspended: device.isSuspended,
+                inUseElsewhere: device.isInUseByAnotherApplication,
+                transportCode: CameraDiagnostics.fourCC(device.transportType),
+                maximumPhoto: largest(device.formats.flatMap(\.supportedMaxPhotoDimensions)),
+                maximumVideo: largest(device.formats.map {
+                    CMVideoFormatDescriptionGetDimensions($0.formatDescription)
+                }))
+        }
+    }
+
+    func observeDevices(_ handler: @escaping @Sendable (CameraEvent) -> Void) {
         stopObserving()
-        // Connected and disconnected cameras (including a nearby iPhone) change the discovery session's list.
-        devicesObservation = discovery.observe(\.devices) { _, _ in handler() }
-        observers.append(NotificationCenter.default.addObserver(
-            forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: .main) { [weak self] _ in
-                self?.lock.withLock { self?.frame = nil } // never deliver a picture from before the failure
-                handler()
-            })
+        lock.withLock { eventHandler = handler }
+        // Both the key-value observation and the notifications report changes; receivers tolerate repeats.
+        devicesObservation = discovery.observe(\.devices) { _, _ in handler(.devicesChanged) }
+        let events: [(Notification.Name, AnyObject?, CameraEvent)] = [
+            (AVCaptureDevice.wasConnectedNotification, nil, .devicesChanged),
+            (AVCaptureDevice.wasDisconnectedNotification, nil, .devicesChanged),
+            (AVCaptureSession.wasInterruptedNotification, session, .interrupted),
+            (AVCaptureSession.interruptionEndedNotification, session, .interruptionEnded),
+            (AVCaptureSession.runtimeErrorNotification, session, .runtimeError),
+        ]
+        observers = events.map { name, object, event in
+            NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
+                if event == .runtimeError || event == .interrupted {
+                    self?.lock.withLock { self?.frame = nil } // never deliver a picture from before the failure
+                }
+                handler(event)
+            }
+        }
+    }
+
+    func rescan() {
+        discovery = Self.makeDiscovery()
+        if let handler = lock.withLock({ eventHandler }) { observeDevices(handler) }
     }
 
     func stopObserving() {
+        lock.withLock { eventHandler = nil }
         devicesObservation?.invalidate()
         devicesObservation = nil
         observers.forEach(NotificationCenter.default.removeObserver)
@@ -85,6 +127,9 @@ final class AVCameraService: NSObject, CameraProviding, @unchecked Sendable {
             throw CameraError.cannotConfigure
         }
         session.addInput(input)
+        suspensionObservation = device.observe(\.isSuspended) { [weak self] _, _ in
+            self?.lock.withLock { self?.eventHandler }?(.availabilityChanged)
+        }
         let hasPhoto = session.canAddOutput(photoOutput)
         if hasPhoto { session.addOutput(photoOutput) }
         videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
@@ -186,6 +231,8 @@ final class AVCameraService: NSObject, CameraProviding, @unchecked Sendable {
     func stop() async {
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             queue.async {
+                self.suspensionObservation?.invalidate()
+                self.suspensionObservation = nil
                 if self.session.isRunning { self.session.stopRunning() }
                 self.videoOutput.setSampleBufferDelegate(nil, queue: nil)
                 self.session.beginConfiguration()

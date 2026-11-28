@@ -32,6 +32,11 @@ struct AppSettings: Codable, Equatable, Sendable {
     var rememberLastRegion = true
     var cameraID: String?
     var cameraBatchMode = false
+    var cameraName: String?
+    var cameraAutoReconnect = true
+    var cameraMenuStatus = true
+    var cameraNotifications = false
+    var cameraNotifyPhonesOnly = true
 
     // Output
     var copyToClipboard = true
@@ -99,7 +104,7 @@ enum RGBHex {
 /// Decodes stored settings tolerantly: unknown keys are ignored, missing keys take defaults,
 /// keys with the wrong type are dropped individually, and values are clamped afterwards.
 enum SettingsMigrator {
-    private static let optionalKeys: Set<String> = ["saveDirectoryPath", "cameraID"]
+    private static let optionalKeys: Set<String> = ["saveDirectoryPath", "cameraID", "cameraName"]
 
     static func decode(_ data: Data) -> AppSettings {
         guard var stored = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {

@@ -20,13 +20,15 @@ final class AppCoordinator {
     private var analysisWindow: NSWindow?
     private let analysisModel = AnalysisModel()
     private var cameraWindow: NSWindow?
+    private let cameraService = AVCameraService() // only lists cameras, never starts one
+    private lazy var cameraMonitor = CameraMonitor(provider: cameraService)
+    private let notifications = NotificationService()
     private var cameraModel: CameraSessionModel?
     private var cameraCloseObserver: NSObjectProtocol?
     private let exporter: ScreenshotExporter
     private let bookmarks: BookmarkService
     private var aboutWindow: NSWindow?
     private var cancellables: Set<AnyCancellable> = []
-    private let notifications = NotificationService()
     private let capture: CaptureCoordinator
     private var menuBar: MenuBarController!
     private var countdownPanel: CountdownPanelController!
@@ -83,6 +85,7 @@ final class AppCoordinator {
     func stop() {
         clipboardMonitor?.setEnabled(false)
         if let camera = cameraModel { Task { await camera.close() } }
+        cameraMonitor.stop()
         capture.cancel()
         hotkey.unregisterAll()
         hotkeyBackend.shutdown()
@@ -115,6 +118,7 @@ final class AppCoordinator {
             selectFolder: { [weak self] in self?.settings.chooseFolder() },
             openFolder: { [weak self] in self?.settings.openFolder() },
             openURL: { NSWorkspace.shared.open($0) },
+            rescanCameras: { [weak self] in self?.cameraMonitor.rescan() },
             openLast: { [weak self] in if let u = self?.recentFiles.first { NSWorkspace.shared.open(u) } },
             cancel: { [weak self] in self?.capture.cancel() },
             settings: { [weak self] in self?.showSettings() },
@@ -123,6 +127,14 @@ final class AppCoordinator {
         menuBar = MenuBarController(model: settings, actions: actions,
                                     recents: { [weak self] in self?.recentFiles ?? [] },
                                     isBusy: { [weak self] in self?.capture.isBusy ?? false })
+        menuBar.cameraStatus = { [weak self] in
+            guard let self, settings.settings.cameraMenuStatus else { return nil }
+            if !cameraMonitor.isRunning { cameraMonitor.refresh() }
+            let devices = cameraMonitor.devices
+            return (CameraStatus.summary(authorization: cameraService.authorization(), devices: devices),
+                    devices.map(\.name))
+        }
+        wireCameraMonitor()
     }
 
     private func wireCapture() {
@@ -195,7 +207,16 @@ final class AppCoordinator {
         let service = AVCameraService()
         let model = CameraSessionModel(
             provider: service, remembered: { [weak self] in self?.settings.settings.cameraID },
-            remember: { [weak self] in self?.settings.settings.cameraID = $0 })
+            remember: { [weak self] device in
+                self?.settings.settings.cameraID = device.id
+                self?.settings.settings.cameraName = device.name
+            },
+            autoReconnect: { [weak self] in self?.settings.settings.cameraAutoReconnect ?? true })
+        model.onInterruption = { [weak self] device in
+            // In a visible window the interruption is shown there.
+            guard let self, cameraWindow?.isKeyWindow != true else { return }
+            notifyCamera(L10n.t("camera.notification.interrupted", device.name))
+        }
         model.batchMode = settings.settings.cameraBatchMode
         model.delaySeconds = CaptureDelay.isPreset(settings.settings.delaySeconds) ? settings.settings.delaySeconds : 0
         model.process = { [weak self] shot, batch in
@@ -207,11 +228,7 @@ final class AppCoordinator {
             onImport: { [weak self] images in self?.imported(images) },
             analyze: { [weak self] shot in self?.showAnalysis(of: shot.box) },
             export: { [weak self] shots in self?.exportInventory(of: shots) },
-            openPrivacySettings: {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
-                    NSWorkspace.shared.open(url)
-                }
-            })
+            openPrivacySettings: { [weak self] in self?.openCameraPrivacySettings() })
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
         window.styleMask = [.titled, .closable, .resizable]
         window.title = L10n.t("camera.title")
@@ -229,6 +246,57 @@ final class AppCoordinator {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         Task { await model.open() }
+    }
+
+    /// The monitor runs only while the menu indicator or notifications need it.
+    private func wireCameraMonitor() {
+        cameraMonitor.onChange = { [weak self] connected, disconnected in
+            guard let self else { return }
+            // The open, active camera window already shows changes.
+            guard cameraWindow?.isKeyWindow != true else { return }
+            let phonesOnly = settings.settings.cameraNotifyPhonesOnly
+            for device in CameraStatus.notifiable(connected, phonesOnly: phonesOnly) {
+                notifyCamera(L10n.t("camera.notification.connected", device.name))
+            }
+            for device in CameraStatus.notifiable(disconnected, phonesOnly: phonesOnly) {
+                notifyCamera(L10n.t("camera.notification.disconnected", device.name))
+            }
+        }
+        settings.$settings
+            .map { $0.cameraMenuStatus || $0.cameraNotifications }
+            .removeDuplicates()
+            .sink { [weak self] needed in
+                if needed { self?.cameraMonitor.start() } else { self?.cameraMonitor.stop() }
+            }
+            .store(in: &cancellables)
+    }
+
+    private func notifyCamera(_ text: String) {
+        guard settings.settings.cameraNotifications else { return }
+        Task { await notifications.post(title: "MacSnip", body: text) }
+    }
+
+    private func openCameraPrivacySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private var cameraSettings: CameraSettingsContext {
+        let notifications = self.notifications
+        return CameraSettingsContext(
+            monitor: cameraMonitor,
+            diagnostics: { [cameraService] in cameraService.diagnostics() },
+            requestNotifications: {
+                await notifications.requestAuthorizationIfNeeded()
+                return await notifications.isAllowed()
+            },
+            openCameraPrivacy: { [weak self] in self?.openCameraPrivacySettings() },
+            openNotificationSettings: {
+                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.notifications") {
+                    NSWorkspace.shared.open(url)
+                }
+            })
     }
 
     private func closeCamera() {
@@ -510,7 +578,7 @@ final class AppCoordinator {
                 clear: { await library.clear() },
                 openBrowser: { [weak self] in self?.showBrowser() },
                 pasteboardAccess: { monitor?.access ?? .allowed })
-            let view = SettingsView(model: settings, history: actions)
+            let view = SettingsView(model: settings, history: actions, camera: cameraSettings)
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
             w.title = L10n.t("menu.settings")
             w.styleMask = [.titled, .closable, .miniaturizable]

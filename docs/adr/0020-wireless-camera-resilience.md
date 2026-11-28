@@ -18,6 +18,9 @@ Public AVFoundation APIs choose the transport; an app neither selects nor needs 
   reappears, switch back, but not during a countdown or capture. A countdown on a lost camera is cancelled.
 - Polling is used instead of session interruption notifications, because it also covers silent connections.
 
+Update: [ADR 0021](0021-camera-monitoring-and-notifications.md) adds the interruption notifications, changes the
+timings (2 s, 2 and 4 misses) and limits automatic restarts to 3.
+
 ## Consequences
 
 Timings are estimates and have not been tuned with real wireless interruptions. After some disconnects macOS lists

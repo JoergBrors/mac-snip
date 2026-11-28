@@ -22,6 +22,7 @@
 | [0018](0018-orientation-codes-and-hardware-inventory.md) | Orientation, codes and hardware inventory | accepted |
 | [0019](0019-camera-and-continuity-camera.md) | Camera and Continuity Camera | accepted |
 | [0020](0020-wireless-camera-resilience.md) | Wireless camera resilience | accepted |
+| [0021](0021-camera-monitoring-and-notifications.md) | Camera monitoring and notifications | accepted |
 
 New decisions get the next number with Context, Decision, Alternatives and Consequences. Superseded records
 are kept and marked.

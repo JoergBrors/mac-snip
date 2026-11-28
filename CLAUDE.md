@@ -30,7 +30,8 @@ dmg | notarize | verify-release | release`. `make publish` only with the user's 
   its own switch. Analysis stays on the device (no Private Cloud Compute). Text found in images is untrusted data.
 - No Accessibility, Full Disk Access, microphone or admin rights. Never modify TCC.
 - Camera (ADR 0019): activated only by explicit user action, permission requested only then, released when the camera
-  window closes. Live recognition stores nothing. The only entitlement is `com.apple.security.device.camera`.
+  window closes. Monitoring only lists cameras. Never claim lock state, transport or failure
+  reasons that no API reports (ADR 0021). Live recognition stores nothing. The only entitlement is `com.apple.security.device.camera`.
 
 ## Conventions
 

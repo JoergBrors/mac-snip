@@ -36,6 +36,10 @@ hardware and a person. Results so far (2026-11-29, Mac17,14, macOS 27.2.1; iPhon
 | C12 | Wireless: call, unlock, pause button show *interrupted* and recover | open |
 | C13 | Wireless: out of range, switch to another camera, return | open |
 | C14 | Wireless: immediate and delayed capture, ⌃⌥K, automatic analysis | open |
+| C15 | Menu indicator follows connecting and disconnecting, without camera light | open |
+| C16 | Notification permission, connect, disconnect, interruption; none while the camera window is active | open |
+| C17 | Preferred camera survives a restart; reconnection off and on | open |
+| C18 | Diagnostics and *Refresh camera list* with iPhone, built-in and USB cameras | open |
 
 ## Checklist
 

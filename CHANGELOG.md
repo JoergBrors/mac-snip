@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.0 – 2026-11-29
+
+Release notes: [docs/releases/v1.7.0.md](docs/releases/v1.7.0.md). First publication of 1.4.0 to 1.6.0 as well.
+
+### Added
+
+- Camera availability in the menu, camera settings tab, optional notifications, preferred camera, refresh,
+  troubleshooting hints and diagnostics.
+
+### Changed
+
+- Event-driven monitoring; the check for a silent camera runs every 2 s only while the window is open and restarts
+  at most three times.
+
 ## 1.6.0 – 2026-11-29
 
 Release notes: [docs/releases/v1.6.0.md](docs/releases/v1.6.0.md). First publication of 1.4.0 and 1.5.0 as well.

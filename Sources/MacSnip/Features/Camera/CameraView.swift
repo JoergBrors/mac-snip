@@ -87,8 +87,12 @@ struct CameraView: View {
                     ForEach(model.devices) { Text("\($0.name) (\(L10n.t($0.kind.titleKey)))").tag($0.id) }
                 }
                 .disabled(model.isBusy || model.devices.isEmpty)
+                Button { Task { await model.rescan() } } label: { Image(systemName: "arrow.clockwise") }
+                    .help(L10n.t("camera.rescan")).accessibilityLabel(L10n.t("camera.rescan"))
+                    .disabled(model.isBusy)
                 DeviceImportControl(onImport: onImport).fixedSize()
             }
+            availability
             if let notice = model.notice {
                 Label(notice, systemImage: "arrow.triangle.2.circlepath").font(.callout)
             }
@@ -119,6 +123,25 @@ struct CameraView: View {
         .frame(minWidth: 640)
     }
 
+    private var availability: some View {
+        let listed = CameraStatus.guidance(authorization: model.state == .permissionDenied ? .denied : .authorized,
+                                           devices: model.devices)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Circle().fill(model.state == .ready ? .green : model.state == .interrupted ? .orange : .gray)
+                    .frame(width: 9, height: 9).accessibilityHidden(true)
+                Text(L10n.t(model.state == .ready ? "camera.indicator.ready"
+                    : model.state == .interrupted ? "camera.indicator.interrupted" : "camera.indicator.inactive"))
+                if model.preferredIsMissing { Text(L10n.t("camera.indicator.preferredMissing")).foregroundStyle(.orange) }
+                Spacer()
+            }
+            .font(.caption)
+            if !listed.isEmpty {
+                DisclosureGroup(L10n.t("camera.help.title")) { CameraGuidanceList(keys: listed) }.font(.caption)
+            }
+        }
+    }
+
     private var isCounting: Bool { if case .countingDown = model.state { true } else { false } }
     private var buttonTitle: String { L10n.t(isCounting ? "countdown.cancel" : "camera.capture") }
 
@@ -134,6 +157,7 @@ struct CameraView: View {
                 VStack(spacing: 10) {
                     ProgressView().controlSize(.large)
                     message("camera.interrupted")
+                    Button(L10n.t("camera.retry")) { Task { await model.retry() } }
                 }
                 .padding().background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 10))
             case .permissionDenied:

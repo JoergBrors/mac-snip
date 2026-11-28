@@ -68,7 +68,8 @@ description has been tested on macOS 27; behaviour on older versions has not bee
 ## Camera and iPhone
 
 Live preview of iPhone (Continuity Camera), built-in and USB cameras, still capture with delay and batch mode, optional
-live text and code reading, and *Import from iPhone/iPad* for photos and document scans. Pictures run through the same
+live text and code reading, availability in the menu, optional notifications, troubleshooting help and diagnostics,
+and *Import from iPhone/iPad* for photos and document scans. Pictures run through the same
 on-device pipeline as screenshots. The camera is on only while its window is open. See the
 [user guide](docs/USER-GUIDE.md#camera-and-iphone).
 
@@ -83,7 +84,7 @@ brew install --cask joergbrors/tap/macsnip
 ```
 
 Notarized builds for Apple silicon are on the [Releases page](https://github.com/JoergBrors/mac-snip/releases).
-Installation: [release notes](docs/releases/v1.6.0.md).
+Installation: [release notes](docs/releases/v1.7.0.md).
 
 ## Build, install, launch
 

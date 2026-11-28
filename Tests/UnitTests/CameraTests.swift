@@ -2,7 +2,7 @@ import CoreMedia
 import XCTest
 @testable import MacSnip
 
-private final class MockCamera: CameraProviding, @unchecked Sendable {
+final class MockCamera: CameraProviding, @unchecked Sendable {
     var status = CameraAuthorization.authorized
     var grant = true
     var list: [CameraDevice] = [CameraDevice(id: "usb", name: "USB", kind: .external)]
@@ -15,12 +15,15 @@ private final class MockCamera: CameraProviding, @unchecked Sendable {
     var delivering = true
     private(set) var requests = 0, stops = 0, photos = 0
     private(set) var started: [String] = []
-    private(set) var handler: (@Sendable () -> Void)?
+    private(set) var handler: (@Sendable (CameraEvent) -> Void)?
+    private(set) var rescans = 0
 
     func authorization() -> CameraAuthorization { status }
     func requestAccess() async -> Bool { requests += 1; return grant }
     func devices() -> [CameraDevice] { list }
-    func observeDevices(_ handler: @escaping @Sendable () -> Void) { self.handler = handler }
+    func observeDevices(_ handler: @escaping @Sendable (CameraEvent) -> Void) { self.handler = handler }
+    func rescan() { rescans += 1 }
+    func diagnostics() -> [CameraDiagnostics] { [] }
     func stopObserving() { handler = nil }
     func start(deviceID: String) async throws -> CameraCapabilities {
         if startFails { throw CameraError.cannotConfigure }
@@ -181,6 +184,111 @@ final class CameraTests: XCTestCase {
         await model.checkHealth()
         XCTAssertEqual(model.state, .ready)
         await model.close()
+    }
+
+    func testAutomaticReconnectsAreBoundedAndRetryResetsThem() async {
+        let camera = MockCamera()
+        let model = make(camera)
+        var interruptions = 0
+        model.onInterruption = { _ in interruptions += 1 }
+        await model.open()
+        camera.delivering = false
+        for _ in 0..<60 { await model.checkHealth() }
+        XCTAssertEqual(camera.started.count, 1 + CameraSessionModel.maximumReconnects)
+        XCTAssertEqual(model.state, .interrupted)
+        XCTAssertEqual(interruptions, 1)
+        await model.retry()
+        XCTAssertEqual(camera.started.count, 2 + CameraSessionModel.maximumReconnects)
+        await model.close()
+    }
+
+    func testSystemEvents() async {
+        let camera = MockCamera()
+        let model = make(camera)
+        await model.open()
+        camera.delivering = false
+        await model.handle(.interrupted)
+        XCTAssertEqual(model.state, .interrupted)
+        camera.delivering = true
+        await model.handle(.interruptionEnded)
+        XCTAssertEqual(model.state, .ready)
+        await model.handle(.runtimeError)
+        XCTAssertEqual(camera.started.count, 2)
+        XCTAssertEqual(model.state, .ready)
+        await model.rescan()
+        XCTAssertEqual(camera.rescans, 1)
+        await model.close()
+        await model.handle(.runtimeError)
+        XCTAssertEqual(camera.started.count, 2)
+    }
+
+    func testNoAutomaticReconnectWhenSwitchedOff() async {
+        let camera = MockCamera()
+        let model = CameraSessionModel(provider: camera, healthInterval: .seconds(600), retryDelay: .milliseconds(1),
+                                       autoReconnect: { false })
+        await model.open()
+        camera.delivering = false
+        await model.handle(.runtimeError)
+        for _ in 0..<20 { await model.checkHealth() }
+        XCTAssertEqual(camera.started.count, 1)
+        XCTAssertEqual(model.state, .interrupted)
+        await model.close()
+    }
+
+    func testMonitorReportsSettledChangesWithoutActivatingACamera() async {
+        let camera = MockCamera()
+        let monitor = CameraMonitor(provider: camera, settle: .milliseconds(30))
+        var reports: [(Int, Int)] = []
+        monitor.onChange = { reports.append(($0.count, $1.count)) }
+        monitor.start()
+        let usb = camera.list[0], phone = CameraDevice(id: "phone", name: "Phone", kind: .continuity)
+        camera.list = [usb, phone]
+        monitor.refresh()
+        await wait { reports.count == 1 }
+        XCTAssertEqual(reports.first?.0, 1)
+        // Gone and back within the settle time: nothing to report.
+        camera.list = [usb]
+        monitor.refresh()
+        camera.list = [usb, phone]
+        monitor.refresh()
+        try? await Task.sleep(for: .milliseconds(80))
+        XCTAssertEqual(reports.count, 1)
+        monitor.rescan()
+        XCTAssertEqual(camera.rescans, 1)
+        monitor.stop()
+        XCTAssertNil(camera.handler)
+        XCTAssertTrue(camera.started.isEmpty)
+        XCTAssertEqual(camera.requests, 0)
+    }
+
+    func testStatusGuidanceAndNotificationFilter() {
+        let phone = CameraDevice(id: "p", name: "P", kind: .continuity)
+        let desk = CameraDevice(id: "d", name: "D", kind: .deskView)
+        let usb = CameraDevice(id: "u", name: "U", kind: .external)
+        XCTAssertEqual(CameraStatus.summary(authorization: .denied, devices: [phone]), .accessDenied)
+        XCTAssertEqual(CameraStatus.summary(authorization: .notDetermined, devices: [phone, usb]), .phoneListed)
+        XCTAssertEqual(CameraStatus.summary(authorization: .authorized, devices: [usb, desk]), .othersOnly(1))
+        XCTAssertEqual(CameraStatus.summary(authorization: .authorized, devices: []), .none)
+        XCTAssertTrue(CameraStatus.guidance(authorization: .authorized, devices: [phone]).isEmpty)
+        XCTAssertEqual(CameraStatus.guidance(authorization: .denied, devices: []), ["camera.help.permission"])
+        for key in CameraStatus.guidance(authorization: .authorized, devices: [usb]) {
+            XCTAssertNotEqual(L10n.t(key), key)
+        }
+        XCTAssertEqual(CameraStatus.notifiable([phone, desk, usb], phonesOnly: true), [phone])
+        XCTAssertEqual(CameraStatus.notifiable([phone, desk, usb], phonesOnly: false), [phone, usb])
+        XCTAssertEqual(CameraDiagnostics.fourCC(0x75736220), "usb ")
+        XCTAssertEqual(CameraDiagnostics.fourCC(0), "0")
+    }
+
+    func testCameraSettingsSurviveEncoding() throws {
+        var settings = AppSettings()
+        settings.cameraID = "p"
+        settings.cameraName = "Phone"
+        settings.cameraNotifications = true
+        let decoded = SettingsMigrator.decode(try JSONEncoder().encode(settings))
+        XCTAssertEqual(decoded.cameraName, "Phone")
+        XCTAssertTrue(decoded.cameraNotifications)
+        XCTAssertFalse(AppSettings().cameraNotifications)
     }
 
     func testStartFailureIsReported() async {

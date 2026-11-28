@@ -87,6 +87,20 @@ The session exists only while the camera window is open ([ADR 0019](adr/0019-cam
 The model watches connection and picture flow, reconnects and switches cameras
 ([ADR 0020](adr/0020-wireless-camera-resilience.md)).
 
+```mermaid
+flowchart LR
+  System[AVFoundation events] --> Service[AVCameraService]
+  Service --> Monitor[CameraMonitor: lists only]
+  Monitor --> Menu[Menu indicator]
+  Monitor --> Settings[Camera tab: status, help, diagnostics]
+  Monitor --> Notify[NotificationService]
+  Service --> Model[CameraSessionModel: window open]
+  Model --> Notify
+```
+
+Monitor and window use separate service instances
+([ADR 0021](adr/0021-camera-monitoring-and-notifications.md)).
+
 ## Delayed capture
 
 ```mermaid

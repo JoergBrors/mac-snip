@@ -37,6 +37,9 @@
 ## Camera
 
 - Activated only by opening the camera window; released when it closes. No audio, no video recording.
+- While the menu indicator or camera notifications are enabled, MacSnip reads the list of cameras; this activates
+  none. Notifications contain the device name, which can include a person's name, and may appear on the lock screen
+  according to your macOS settings. Diagnostics stay on screen; nothing is logged or sent.
 - Live reading keeps recognized text in memory only and logs nothing of it.
 - Pictures are processed on the device and follow your clipboard, file and history settings. Saved files are
   re-encoded and carry no camera EXIF or location data; metadata read from the original may appear in the analysis,

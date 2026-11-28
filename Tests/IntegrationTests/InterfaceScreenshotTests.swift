@@ -68,6 +68,23 @@ final class InterfaceScreenshotTests: XCTestCase {
         }
     }
 
+    func testScreenshotCameraSettings() async throws {
+        let camera = MockCamera() // lists a USB camera only; no real device is touched
+        for language in [AppLanguage.de, .en] {
+            L10n.setLanguage(language)
+            let repository = MemorySettingsRepository()
+            repository.settings.language = language
+            let model = SettingsModel(repository: repository, bookmarks: StubBookmarks(),
+                                      launchService: StubLaunch(), permissions: StubPermissions())
+            let monitor = CameraMonitor(provider: camera)
+            let context = CameraSettingsContext(
+                monitor: monitor, diagnostics: { [] }, requestNotifications: { true },
+                openCameraPrivacy: {}, openNotificationSettings: {})
+            let view = CameraTab(model: model, monitor: monitor, context: context).frame(width: 700, height: 900)
+            record(try await snapshot(view), "camera-settings-\(language.rawValue)")
+        }
+    }
+
     func testScreenshotLibraryBrowser() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

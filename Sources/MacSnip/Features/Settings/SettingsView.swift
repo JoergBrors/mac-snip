@@ -17,6 +17,7 @@ struct HistoryActions {
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
     let history: HistoryActions
+    var camera: CameraSettingsContext?
 
     var body: some View {
         TabView {
@@ -28,6 +29,10 @@ struct SettingsView: View {
                 .tabItem { Label(L10n.t("settings.shortcuts"), systemImage: "keyboard") }
             AnalysisTab(model: model)
                 .tabItem { Label(L10n.t("settings.analysis"), systemImage: "sparkles") }
+            if let camera {
+                CameraTab(model: model, monitor: camera.monitor, context: camera)
+                    .tabItem { Label(L10n.t("settings.camera"), systemImage: "camera") }
+            }
             OutputTab(model: model)
                 .tabItem { Label(L10n.t("settings.output"), systemImage: "square.and.arrow.down") }
             HistoryTab(model: model, actions: history)

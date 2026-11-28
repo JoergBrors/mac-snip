@@ -4,6 +4,7 @@ import UserNotifications
 @MainActor
 protocol NotificationServicing: AnyObject {
     func requestAuthorizationIfNeeded() async
+    func isAllowed() async -> Bool
     func post(title: String, body: String) async
 }
 
@@ -15,6 +16,11 @@ final class NotificationService: NotificationServicing {
         if s.authorizationStatus == .notDetermined {
             _ = try? await center.requestAuthorization(options: [.alert])
         }
+    }
+
+    func isAllowed() async -> Bool {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        return status == .authorized || status == .provisional
     }
 
     func post(title: String, body: String) async {

@@ -1,6 +1,14 @@
 # Implementation status (2026-11-29)
 
-Latest published release: **1.3.0**. Version **1.6.0** is prepared locally (including the unpublished 1.4.0 and 1.5.0): not pushed, not tagged, not published.
+Latest published release: **1.3.0**. Version **1.7.0** is prepared locally (including the unpublished 1.4.0 to 1.6.0): not pushed, not tagged, not published.
+
+## 1.7.0: camera monitoring and notifications
+
+- Implemented per [ADR 0021](docs/adr/0021-camera-monitoring-and-notifications.md).
+- `make test`: 209 tests, 7 skipped, 0 failures. Mock camera only; the camera settings tab was checked as a rendered
+  screenshot.
+- **Not verified:** real system events, menu indicator, notifications, diagnostics values and reconnection in the
+  running app (C15 to C18 in [docs/TESTING.md](docs/TESTING.md)).
 
 ## 1.6.0: camera and Continuity Camera
 
@@ -12,7 +20,7 @@ Latest published release: **1.3.0**. Version **1.6.0** is prepared locally (incl
   user's Mac (also absent in QuickTime Player before).
 - Wireless resilience per [ADR 0020](docs/adr/0020-wireless-camera-resilience.md): health check, reconnection,
   switching; additionally an inactive video connection no longer reaches the capture call. Tested with the mock camera.
-- Current preparation: local `make release` of commit `525f0df`: arm64 app and DMG accepted by the notary service,
+- Superseded by 1.7.0: local `make release` of commit `525f0df`: arm64 app and DMG accepted by the notary service,
   RELEASABLE. `make check` passed (202 tests, 7 skipped, 0 failures). Not published.
 - Superseded, contains the crash: local `make release` of commit `2bbc267`: arm64 app and DMG accepted by the notary service, RELEASABLE; camera
   entitlement present. Preparation only.
