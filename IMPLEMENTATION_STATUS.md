@@ -5,6 +5,8 @@ Latest published release: **1.3.0**. Version **1.6.0** is prepared locally (incl
 ## 1.6.0: camera and Continuity Camera
 
 - Implemented per [ADR 0019](docs/adr/0019-camera-and-continuity-camera.md).
+- Local `make release` of commit `2bbc267`: arm64 app and DMG accepted by the notary service, RELEASABLE; camera
+  entitlement present. Preparation only.
 - `make check`: 196 tests, with 7 tests skipped and 0 failures. Camera tests use a mock camera, generated PDFs and a private pasteboard.
 - Earlier check on this Mac: one external camera listed, no iPhone visible, camera permission not yet requested.
 - **Not verified:** no camera has been opened by this code. Preview, still capture, video fallback, rotation, live
