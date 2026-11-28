@@ -93,6 +93,22 @@ final class AdvancedOnDeviceTests: XCTestCase {
         return ImageBox(image: try XCTUnwrap(context.makeImage()))
     }
 
+    /// Regression: classifying a crop of a decoded PNG or TIFF crashed the app (reads past the ImageIO buffer).
+    func testObjectCropsOfDecodedImagesDoNotCrash() throws {
+        let encoder = ImageEncodingService()
+        let picture = makeImage(width: 1280, height: 960)
+        for format in [ImageFormat.png, .tiff] {
+            let data = try encoder.encode(picture, format: format, jpegQuality: 1)
+            for origin in [0.001, 0.26, 0.5, 0.7, 0.86] {
+                let decoded = try XCTUnwrap(ImageBox.decode(data)).image
+                let box = RelativeRect(x: origin, y: origin, width: 1, height: 1)
+                let crop = try XCTUnwrap(VisionDetectors.crop(decoded, box))
+                _ = VisionDetectors.scene(crop)
+            }
+            _ = VisionDetectors.objects(try XCTUnwrap(ImageBox.decode(data)).image)
+        }
+    }
+
     func testRealPrivacyDetectionAndAnonymization() throws {
         let image = try card("Kontakt: max@example.com\nIBAN DE89 3704 0044 0532 0130 00\nÖffentlicher Hinweis")
         let findings = AdvancedAnalyzer.sensitive(image.image, lines: VisionDetectors.textLines(image.image))

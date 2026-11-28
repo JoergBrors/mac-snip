@@ -5,6 +5,9 @@ Latest published release: **1.3.0**. Version **1.4.0** is prepared locally: not 
 ## 1.4.0: advanced on-device analysis
 
 - Implemented per [ADR 0017](docs/adr/0017-advanced-on-device-analysis.md).
+- **Crash found by the user** in the debug build (23:50): `EXC_BAD_ACCESS` while classifying an object crop of a
+  decoded image. Reproduced outside the app with PNG and TIFF; fixed by giving Vision crops with their own memory;
+  regression test added. The prepared build below predates the fix and must not be shipped.
 - Local `make release` of commit `3c60cae`: arm64 app and DMG accepted by Apple's notary service, verdict
   RELEASABLE. Preparation only; the published files will be built by the release pipeline.
 - `make check`: 167 tests, 7 live checks skipped, 0 failures. Real runs on this Mac (synthetic pictures): e-mail and

@@ -75,8 +75,21 @@ enum VisionDetectors {
     static func crop(_ image: CGImage, _ box: RelativeRect) -> CGImage? {
         let rect = CGRect(x: box.x * Double(image.width), y: box.y * Double(image.height),
                           width: box.width * Double(image.width), height: box.height * Double(image.height)).integral
-        guard rect.width >= 16, rect.height >= 16 else { return nil }
-        return image.cropping(to: rect)
+        guard rect.width >= 16, rect.height >= 16, let shared = image.cropping(to: rect) else { return nil }
+        return ownedCopy(shared)
+    }
+
+    /// A cropped CGImage shares the buffer of its source. For images decoded by ImageIO (PNG, TIFF), CoreImage
+    /// then reads past the end of that buffer and the process crashes. Vision therefore only gets crops that were
+    /// drawn into memory of their own.
+    static func ownedCopy(_ image: CGImage) -> CGImage? {
+        guard let context = CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage()
     }
 
     private static func classify(_ image: CGImage) -> [VNClassificationObservation] {
