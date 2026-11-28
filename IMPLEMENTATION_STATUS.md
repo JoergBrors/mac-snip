@@ -1,5 +1,14 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
+## Release 1.3.0 (first complete tag release)
+
+Published 2026-11-28: <https://github.com/JoergBrors/mac-snip/releases/tag/v1.3.0>, tag on commit `c735390`. Run
+46195005153: build, sign and notarize (approved by the owner), publish and Homebrew update succeeded. The tap
+received `macsnip 1.3.0` (commit `6485b55`, pushed with `HOMEBREW_TAP_TOKEN`, so its access is verified) and its
+validation run 46195618750 succeeded. The public download was verified again locally: checksum, signature,
+notarization, Gatekeeper, version, arm64. The tag was moved once after the failed first run described below, before
+any release existed.
+
 ## First pipeline run for v1.3.0
 
 Run 46193616912: build and test succeeded; signing stopped before signing because the runner's OpenSSL formats
