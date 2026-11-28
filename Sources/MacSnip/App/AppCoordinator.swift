@@ -16,6 +16,7 @@ final class AppCoordinator {
     private let librarian: LibraryService
     private var clipboardMonitor: ClipboardMonitor!
     private var browserWindow: NSWindow?
+    private var aboutWindow: NSWindow?
     private var cancellables: Set<AnyCancellable> = []
     private let notifications = NotificationService()
     private let capture: CaptureCoordinator
@@ -98,7 +99,7 @@ final class AppCoordinator {
             cancel: { [weak self] in self?.capture.cancel() },
             browser: { [weak self] in self?.showBrowser() },
             settings: { [weak self] in self?.showSettings() },
-            about: { NSApp.activate(); NSApp.orderFrontStandardAboutPanel(nil) },
+            about: { [weak self] in self?.showAbout() },
             quit: { NSApp.terminate(nil) })
         menuBar = MenuBarController(model: settings, actions: actions,
                                     recents: { [weak self] in self?.recentFiles ?? [] },
@@ -276,6 +277,29 @@ final class AppCoordinator {
         settingsWindow?.title = L10n.t("menu.settings")
         NSApp.activate()
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    private func showAbout() {
+        if aboutWindow?.isVisible != true {
+            // A fresh view each time: the game never keeps running in a closed window.
+            let controller = NSHostingController(rootView: AboutView())
+            controller.sizingOptions = [.preferredContentSize] // the window grows with the game
+            let w = NSWindow(contentViewController: controller)
+            w.styleMask = [.titled, .closable]
+            w.isReleasedWhenClosed = false
+            w.center()
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w,
+                                                   queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.aboutWindow?.contentViewController = nil
+                    self?.aboutWindow = nil
+                }
+            }
+            aboutWindow = w
+        }
+        aboutWindow?.title = L10n.t("menu.about")
+        NSApp.activate()
+        aboutWindow?.makeKeyAndOrderFront(nil)
     }
 
     private func showOnboarding() {

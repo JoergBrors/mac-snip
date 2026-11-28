@@ -223,3 +223,15 @@
 "share.copyDescription" = "Beschreibung kopieren";
 "share.analysisOff" = "Für Textoptionen „Bildinhalte beschreiben“ einschalten";
 "share.analyzing" = "Analysiere…";
+"about.version" = "Version %@ (Build %@)";
+"about.author" = "Autor: %@";
+"about.description" = "Bildschirmfotos aus der Menüleiste, beschrieben auf Ihrem Mac.";
+"about.website" = "Projekt auf GitHub";
+"about.license" = "MIT-Lizenz";
+"pong.you" = "Spieler: %ld";
+"pong.computer" = "Computer: %ld";
+"pong.start" = "Leertaste oder Klick zum Spielen";
+"pong.won" = "Gewonnen! Leertaste für ein neues Spiel";
+"pong.lost" = "Der Computer gewinnt. Leertaste für ein neues Spiel";
+"pong.help" = "Steuern: Maus, Pfeiltasten oder W/S · Pause: Leertaste · Wer zuerst %ld hat, gewinnt";
+"pong.back" = "Zurück";

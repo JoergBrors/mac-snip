@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 – 2026-11-28
+
+Release notes: [docs/releases/v1.2.0.md](docs/releases/v1.2.0.md).
+
+### Added
+
+- About window with author, version and project link.
+- A hidden little game.
+
 ## 1.1.0 – 2026-11-28
 
 Release notes: [docs/releases/v1.1.0.md](docs/releases/v1.1.0.md).

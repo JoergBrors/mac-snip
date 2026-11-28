@@ -106,6 +106,12 @@ final class InterfaceScreenshotTests: XCTestCase {
             .frame(width: 1000, height: 620)), "library-browser-de")
     }
 
+    func testScreenshotAboutAndPong() async throws {
+        L10n.setLanguage(.de)
+        record(try await snapshot(AboutView()), "about-de")
+        record(try await snapshot(PongView {}), "pong-de")
+    }
+
     // MARK: Rendering
 
     private func snapshot(_ view: some View) async throws -> CGImage {

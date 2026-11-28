@@ -1,5 +1,16 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
+## Release 1.2.0
+
+Release notes: [docs/releases/v1.2.0.md](docs/releases/v1.2.0.md). The user reported on 2026-11-28 that their test of
+the About window and the easier game passed.
+
+## About window
+
+Own About window with author and version; Pong easter egg (five clicks on the icon). Game logic is unit tested;
+playing it with mouse and keyboard has not been checked on screen. Made easier after user feedback (taller
+player paddle, slower ball and computer, first to 5); a simulated casual player wins 20 of 20 matches.
+
 ## Repository
 
 `JoergBrors/mac-snip` is **public** since 2026-11-28 (created as private). A history scan found no keys,

@@ -1,7 +1,7 @@
 # User guide / Benutzerhandbuch
 
-Installation from the DMG: see the [release notes](releases/v1.1.0.md). Installation aus dem DMG: siehe
-[Release-Notizen](releases/v1.1.0.md).
+Installation from the DMG: see the [release notes](releases/v1.2.0.md). Installation aus dem DMG: siehe
+[Release-Notizen](releases/v1.2.0.md).
 
 ## English
 

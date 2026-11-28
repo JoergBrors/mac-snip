@@ -223,3 +223,15 @@
 "share.copyDescription" = "Copy Description";
 "share.analysisOff" = "Turn on “Describe image contents” for text options";
 "share.analyzing" = "Analyzing…";
+"about.version" = "Version %@ (build %@)";
+"about.author" = "Author: %@";
+"about.description" = "Screenshots from the menu bar, described on your Mac.";
+"about.website" = "Project on GitHub";
+"about.license" = "MIT License";
+"pong.you" = "You: %ld";
+"pong.computer" = "Computer: %ld";
+"pong.start" = "Press Space or click to play";
+"pong.won" = "You win! Space for a new match";
+"pong.lost" = "The computer wins. Space for a new match";
+"pong.help" = "Move: mouse, arrow keys or W/S · Pause: Space · First to %ld wins";
+"pong.back" = "Back";
