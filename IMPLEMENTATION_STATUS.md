@@ -4,7 +4,8 @@
 
 Tag-only release workflow, release documentation and ADRs added. Screen Recording permission was confirmed by the
 system log and a ScreenCaptureKit capture ran; a report that ⌘V did not paste is **unresolved**. No tag has been
-pushed: the release workflow has never run.
+pushed: the release workflow has never run. Repository `JoergBrors/mac-snip` (private) created; CI run
+46167390710 (tests, analysis, Docker checks on `xcode-27`) succeeded. Local: 67 tests, 0 failures.
 
 ## Capture frame
 
@@ -66,7 +67,7 @@ Environment: macOS 27.2.1 arm64, Xcode 27.2, Swift 6.4.2, SDK 27.2, XcodeGen 2.4
 | Idle measurement, about 17 s after launch | 0.0 % CPU, 27 MB physical footprint (99 MB RSS) |
 | Developer ID signing, notarization | **not performed** (no credentials configured); `spctl` rejects the app |
 | `make install` | executed after the ⌥W change |
-| GitHub Actions | never run |
+| GitHub Actions | CI succeeded (see latest change); release workflow never run |
 
 A test found one defect that was fixed: the saved folder path was dropped when settings were reloaded.
 
@@ -93,4 +94,4 @@ A test found one defect that was fixed: the saved folder path was dropped when s
 - Without a delay, capture waits 150 ms for the overlay to disappear.
 - A display change is detected once per countdown tick and again before capture.
 - Temporary files from the preview's "Open" action are not deleted by MacSnip.
-- CI uses the `macos-15` runner; its older Xcode has not been tried with this code.
+- CI and releases depend on the `xcode-27` runner image; older Xcode versions are untested.
