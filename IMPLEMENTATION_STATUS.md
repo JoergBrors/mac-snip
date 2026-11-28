@@ -5,6 +5,7 @@ Latest published release: **1.3.0**. Version **1.7.0** is prepared locally (incl
 ## 1.7.0: camera monitoring and notifications
 
 - Implemented per [ADR 0021](docs/adr/0021-camera-monitoring-and-notifications.md).
+- Local `make release` of commit `91c1df5`: arm64 app and DMG accepted by the notary service, RELEASABLE. Not published.
 - `make test`: 209 tests, 7 skipped, 0 failures. Mock camera only; the camera settings tab was checked as a rendered
   screenshot.
 - **Not verified:** real system events, menu indicator, notifications, diagnostics values and reconnection in the
