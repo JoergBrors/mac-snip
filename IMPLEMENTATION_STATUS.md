@@ -1,0 +1,96 @@
+# Implementation status (2026-11-28, version 1.0.0)
+
+## Latest change
+
+Tag-only release workflow, release documentation and ADRs added. Screen Recording permission was confirmed by the
+system log and a ScreenCaptureKit capture ran; a report that ⌘V did not paste is **unresolved**. No tag has been
+pushed: the release workflow has never run.
+
+## Capture frame
+
+Glowing frame around the capture area during delayed captures; delay fixed for "Repeat last capture" with
+"before selection" timing. `make test`: 67 tests, 0 failures; installed with `make install`. The frame has **not
+been checked visually**, including that it is absent from the resulting image.
+
+## Signing verification
+
+Signing with an Apple Development certificate verified: Debug and Release have the same designated requirement
+(bundle identifier and certificate, no cdhash); installed with `make install`. The script selects the identity by
+fingerprint because a non-ASCII certificate name failed. `make test`: 62 tests, 0 failures. Screen Recording
+permission and a real capture are still unconfirmed.
+
+## Signing script change
+
+Build scripts pick a local signing certificate automatically (path with a certificate **not yet verified**: none
+is installed). Onboarding buttons no longer truncate (not visually verified). Screen Recording permission is
+still not confirmed working: ad-hoc builds are identified by their cdhash only.
+
+## Earlier change
+
+VS Code debugging: Debug builds now stay in `build.noindex/`; a breakpoint was verified with command-line
+`lldb`. The F5 session inside VS Code has not been tried.
+
+## Previous change
+
+Default shortcut is now ⌥W. Duplicate app copies were removed and `make install` was executed
+(`/Applications/MacSnip.app`, ad-hoc signed). `make test`: 62 tests, 0 failures; `make validate` passed.
+The DMG, universal, analyzer, UI-test, Docker and smoke-test rows below describe the earlier ⌥Q build;
+those DMGs were deleted and have not been rebuilt.
+
+## Completed in code
+
+Global shortcut with recorder and reset; region, window, screen, all-screens and repeat capture; delay before or
+after selection with cancellation; multi-display composition; clipboard modes; file output with formats,
+templates and folder structures; menu bar; settings; onboarding; preview; history with thumbnails and entry
+actions; launch at login; notifications; English and German; app icon; scripts, Makefile, VS Code, Docker,
+Dev Container, GitHub Actions, documentation.
+
+"Completed in code" does not mean verified on screen: see below.
+
+## Actual results
+
+Environment: macOS 27.2.1 arm64, Xcode 27.2, Swift 6.4.2, SDK 27.2, XcodeGen 2.49.0.
+
+| Check | Result |
+| --- | --- |
+| `make bootstrap` | passed |
+| `make test` | 61 tests, 0 failures (unit and integration) |
+| Line coverage of the app target | 29.0 % (UI and ScreenCaptureKit code is not covered) |
+| `xcodebuild analyze` | succeeded |
+| Release build arm64 | succeeded, ad-hoc signed, Hardened Runtime |
+| Release build universal | succeeded, `lipo` reports x86_64 and arm64; x86_64 never executed |
+| arm64 and universal DMG | created, `hdiutil verify` valid |
+| UI test target | compiles; **not executed** |
+| `make validate`, `make docker-check` | passed |
+| Launch smoke test (Release) | started, onboarding window shown, quit cleanly, no crash report |
+| Idle measurement, about 17 s after launch | 0.0 % CPU, 27 MB physical footprint (99 MB RSS) |
+| Developer ID signing, notarization | **not performed** (no credentials configured); `spctl` rejects the app |
+| `make install` | executed after the ⌥W change |
+| GitHub Actions | never run |
+
+A test found one defect that was fixed: the saved folder path was dropped when settings were reloaded.
+
+## Pending
+
+- Manual checklist in [docs/TESTING.md](docs/TESTING.md): all items **not run**. No real screenshot has been
+  taken, because Screen Recording permission has to be granted interactively.
+- Performance of overlay appearance, capture latency and repeated-capture memory use: not measured.
+- Annotation editor (optional): not implemented.
+- Linux Swift tests (optional): not implemented.
+
+## Known limitations
+
+- Ad-hoc signed builds may lose the Screen Recording permission after a rebuild.
+- Not sandboxed; not notarized.
+- Protected content appears black; there is no dedicated detection or error message.
+- Window mode lists normal-level windows only (no menus or Dock). Shadow output needs manual verification.
+- MacSnip's own windows are always excluded, so it cannot capture its settings window.
+- The delayed-capture frame stays where the window was selected, even if that window moves. With delay
+  before selection no frame is shown, because no area is chosen yet.
+- Escape cancels a countdown only if the countdown panel has keyboard focus; use ⌥W or the menu.
+- The selection overlay takes focus, so menus already open may close. Open them during the delay.
+- Gaps between displays are transparent (black in JPEG); composed images are 8 bits per channel.
+- Without a delay, capture waits 150 ms for the overlay to disappear.
+- A display change is detected once per countdown tick and again before capture.
+- Temporary files from the preview's "Open" action are not deleted by MacSnip.
+- CI uses the `macos-15` runner; its older Xcode has not been tried with this code.

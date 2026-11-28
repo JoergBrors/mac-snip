@@ -1,0 +1,8 @@
+{
+  "name": "MacSnip tooling (Linux: checks and docs only)",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "node",
+  "customizations": {
+    "vscode": { "extensions": ["timonwong.shellcheck", "DavidAnson.vscode-markdownlint"] }
+  }
+}

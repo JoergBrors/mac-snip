@@ -1,0 +1,5 @@
+{
+  "files.exclude": { "build.noindex": true, "dist": true },
+  "search.exclude": { "build.noindex": true, "dist": true, "MacSnip.xcodeproj": true },
+  "swift.autoGenerateLaunchConfigurations": false
+}

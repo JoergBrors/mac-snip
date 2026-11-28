@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "MacSnip: Debug",
+      "type": "lldb-dap",
+      "request": "launch",
+      "program": "${workspaceFolder}/build.noindex/Build/Products/Debug/MacSnip.app/Contents/MacOS/MacSnip",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "MacSnip: Prepare Debug"
+    },
+    {
+      "name": "MacSnip: Attach",
+      "type": "lldb-dap",
+      "request": "attach",
+      "program": "${workspaceFolder}/build.noindex/Build/Products/Debug/MacSnip.app/Contents/MacOS/MacSnip"
+    }
+  ]
+}

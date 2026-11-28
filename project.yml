@@ -1,0 +1,82 @@
+name: MacSnip
+options:
+  bundleIdPrefix: app.macsnip
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEAD_CODE_STRIPPING: YES
+targets:
+  MacSnip:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/MacSnip
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.macsnip.MacSnip
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: MacSnip.entitlements
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  MacSnipTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/UnitTests
+      - path: Tests/IntegrationTests
+    dependencies:
+      - target: MacSnip
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.macsnip.MacSnipTests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_IDENTITY: "-"
+        # The hardened runtime would reject the test bundle injected into the ad-hoc signed host.
+        ENABLE_HARDENED_RUNTIME: NO
+  MacSnipUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: Tests/UITests
+    dependencies:
+      - target: MacSnip
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.macsnip.MacSnipUITests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_IDENTITY: "-"
+        TEST_TARGET_NAME: MacSnip
+schemes:
+  MacSnip:
+    build:
+      targets:
+        MacSnip: all
+        MacSnipTests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - MacSnipTests
+    run:
+      config: Debug
+    archive:
+      config: Release
+  MacSnipUITests:
+    build:
+      targets:
+        MacSnip: all
+        MacSnipUITests: [test]
+    test:
+      targets:
+        - MacSnipUITests

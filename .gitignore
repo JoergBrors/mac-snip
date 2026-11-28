@@ -1,0 +1,17 @@
+.DS_Store
+build/
+build.noindex/
+dist/
+.build/
+*.xcodeproj/
+*.xcresult
+DerivedData/
+xcuserdata/
+buildServer.json
+.env
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.keychain*
+*.profraw

@@ -1,0 +1,18 @@
+# Permissions
+
+| Permission | When | Why |
+| --- | --- | --- |
+| Screen Recording | required | macOS requires it to read screen content (ScreenCaptureKit) |
+| Notifications | only if enabled | capture notifications |
+| Login item | only if enabled | launch at login (`SMAppService`) |
+
+No Accessibility, Full Disk Access, camera, microphone or administrator rights.
+
+Grant: *System Settings → Privacy & Security → Screen & System Audio Recording → MacSnip*, then restart MacSnip.
+The onboarding window and *Settings → Privacy* show the status and link there. MacSnip distinguishes not
+requested, not granted, revoked and granted. Newer macOS versions may ask you to confirm access periodically.
+
+If the permission seems stuck after rebuilding an ad-hoc signed app, remove MacSnip from the list and add it
+again, or run `tccutil reset ScreenCapture app.macsnip.MacSnip` yourself.
+
+Protected (DRM) content is blanked by macOS and appears black. MacSnip does not try to circumvent this.
