@@ -30,6 +30,16 @@ make notarize ARTIFACT=dist/MacSnip.app
 make dmg notarize verify-release
 ```
 
+## Release notes
+
+Write `docs/releases/v<version>.md` (German and English) and commit it before tagging. After `make publish`:
+
+```bash
+gh release edit v<version> --notes-file docs/releases/v<version>.md
+```
+
+Remove the `-unsigned` files of the tag workflow from the draft, then publish it.
+
 ## Output
 
 `dist/`: `MacSnip.app`, `MacSnip-<version>-<arch>.dmg` (and `.sha256`), optional `.pkg`, `SHA256SUMS.txt`,

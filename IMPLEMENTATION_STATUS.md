@@ -1,5 +1,10 @@
 # Implementation status (2026-11-28, version 1.0.0)
 
+## Release 1.0.0
+
+Release notes: [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md). Build, notarization and verification results of
+the published files are in the `RELEASE-REPORT.md` attached to the GitHub release.
+
 ## Latest change: automated checklist and screenshots
 
 - `make check`: 82 tests, 7 live checks skipped, 0 failures; 9 interface screenshots, reviewed once (the selected

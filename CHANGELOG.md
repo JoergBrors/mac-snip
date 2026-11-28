@@ -1,15 +1,17 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0 – 2026-11-28
 
-- Automated checklist (`make check`, `make check-live`) with screenshots.
+First release. Release notes: [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md).
 
-- Developer ID signing, notarization, DMG/PKG packaging, release verification and draft publishing.
+### Added
 
-- A glowing frame marks the capture area during a delayed capture.
-- Fixed: "Repeat last capture" ignored the delay with "before selection" timing.
-- Default shortcut is ⌃⌥W (stored former defaults ⌥Q and ⌥W are migrated).
-- Build output no longer appears as additional apps.
+- Region, window, screen, all-screens and repeat capture with ScreenCaptureKit; multiple displays.
+- Delayed capture with cancellation and a glowing frame around the chosen area.
+- Global shortcut ⌃⌥W (configurable), clipboard and file output, preview, history, launch at login.
+- English and German localization.
+- Developer ID signing, notarization, DMG and optional PKG packaging, release verification.
+- Automated checklist with screenshots (`make check`, `make check-live`).
 
-Initial version: global ⌥W shortcut, region/window/screen capture, delayed capture, clipboard and file output,
-settings, preview, history, launch at login, English and German localization.
+Changes made during development (former default shortcuts ⌥Q and ⌥W, separate Debug identity) are recorded in the
+[architecture decision records](docs/adr/README.md).

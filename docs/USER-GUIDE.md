@@ -1,5 +1,8 @@
 # User guide / Benutzerhandbuch
 
+Installation from the DMG: see the [release notes](releases/v1.0.0.md). Installation aus dem DMG: siehe
+[Release-Notizen](releases/v1.0.0.md).
+
 ## English
 
 1. Start MacSnip; the scissors icon appears in the menu bar. Grant Screen Recording and restart the app.

@@ -10,6 +10,11 @@ A lightweight, native macOS screenshot tool for the menu bar. Press **⌃⌥W**,
 
 Requirements: macOS 14 or newer. Built for Apple Silicon; a Universal Binary is optional.
 
+## Download
+
+Notarized builds for Apple silicon are on the [Releases page](https://github.com/JoergBrors/mac-snip/releases).
+Installation: [release notes](docs/releases/v1.0.0.md).
+
 ## Build, install, launch
 
 ```bash
