@@ -41,6 +41,28 @@ hardware and a person. Results so far (2026-11-29, Mac17,14, macOS 27.2.1; iPhon
 | C17 | Preferred camera survives a restart; reconnection off and on | open |
 | C18 | Diagnostics and *Refresh camera list* with iPhone, built-in and USB cameras | open |
 
+## Scanners: real hardware
+
+Automated tests (`ScannerTests`) use mock providers and processes. `LiveScannerChecks` runs only with
+`build.noindex/scanner-live.txt`.
+
+Results 2026-11-29, Samsung M267x/287x over the network, sane-backends 1.4.0:
+
+- Discovery and capabilities through `SANEProvider` with a manual `xerox_mfp` entry: **passed** (75–600 dpi; Lineart,
+  Halftone, Gray, Color; Flatbed, ADF, Auto; 216 × 297 mm). One earlier run listed no device; cause not established
+  (local network permission is suspected). The same query from a shell succeeded.
+- ImageCaptureCore command line probe: no scanner listed (not tried inside the app).
+
+| # | Check | Result |
+| --- | --- | --- |
+| S1 | Real flatbed scan and preview, image correct | open |
+| S2 | Multi-page scan from the feeder, empty feeder | open |
+| S3 | Cancel during a scan; scanner usable afterwards | open |
+| S4 | Resolutions, color modes, paper sizes | open |
+| S5 | Searchable PDF of a real document, rotation, crop | open |
+| S6 | An ImageCaptureCore scanner (USB or AirScan), duplex | open, no device |
+| S7 | Local network prompt in the notarized app | open |
+
 ## Checklist
 
 | Command | Runs | Needs |

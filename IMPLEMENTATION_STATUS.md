@@ -1,11 +1,23 @@
 # Implementation status (2026-11-29)
 
-Latest published release: **1.3.0**. Version **1.7.0** is prepared locally (including the unpublished 1.4.0 to 1.6.0): not pushed, not tagged, not published.
+Latest published release: **1.3.0**. Version **1.8.0** is prepared locally (including the unpublished 1.4.0 to 1.7.0): not pushed, not tagged, not published.
+
+## 1.8.0: scanners
+
+- Implemented per [ADR 0022](docs/adr/0022-scanner-providers.md): provider interface, ImageCaptureCore and SANE
+  providers, scanner window, document processing, searchable PDF.
+- `make test`: 223 tests, 7 skipped, 0 failures, including one live run against a Samsung M267x/287x (discovery and
+  capabilities only).
+- **Not verified:** any real image transfer, preview, feeder, cancellation on a device, ImageCaptureCore with a
+  device, the scanner window in the running app, crop on real documents, the release build's network access.
+- **Not implemented:** own eSCL and WSD clients, own network discovery, SANE connection monitoring and connection
+  notifications, diagnostics beyond capabilities and provider messages, documents as one multi-page history entry,
+  automatic installation of dependencies.
 
 ## 1.7.0: camera monitoring and notifications
 
 - Implemented per [ADR 0021](docs/adr/0021-camera-monitoring-and-notifications.md).
-- Local `make release` of commit `91c1df5`: arm64 app and DMG accepted by the notary service, RELEASABLE. Not published.
+- Superseded by 1.8.0: local `make release` of commit `91c1df5`: arm64 app and DMG accepted by the notary service, RELEASABLE. Not published.
 - `make test`: 209 tests, 7 skipped, 0 failures. Mock camera only; the camera settings tab was checked as a rendered
   screenshot.
 - **Not verified:** real system events, menu indicator, notifications, diagnostics values and reconnection in the

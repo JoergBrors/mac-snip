@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 enum ImageSource: String, Codable, CaseIterable, Sendable {
-    case capture, clipboard, camera, deviceImport
+    case capture, clipboard, camera, deviceImport, scanner
     var titleKey: String { "source.\(rawValue)" }
 }
 

@@ -9,7 +9,10 @@ dmg | notarize | verify-release | release`. `make publish` only with the user's 
 ## Architecture rules
 
 - Swift 6 with complete concurrency checking; macOS 14 minimum (use availability checks above that).
-- No third-party dependencies, network access, telemetry or cloud services.
+- No third-party dependencies, telemetry or cloud services. MacSnip opens no network connections itself; the only
+  network use is local scanner access through ImageCaptureCore or an installed SANE, when the user opens the scanner
+  window or scans (ADR 0022). External programs get argument arrays, never a shell; bundle nothing, install nothing,
+  never change system configuration.
 - `AppCoordinator` is the only composition root. OS-dependent services sit behind protocols and are injected.
 - UI and AppKit code is `@MainActor`; shared mutable state lives in actors.
 - All captures go through `CaptureCoordinator`; state changes only through `CaptureStateMachine`.

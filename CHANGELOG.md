@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.0 – 2026-11-29
+
+Release notes: [docs/releases/v1.8.0.md](docs/releases/v1.8.0.md). First publication of 1.4.0 to 1.7.0 as well.
+
+### Added
+
+- Scanner window (⌃⌥J) with ImageCaptureCore and optional SANE providers, device capabilities, preview, progress,
+  cancellation, feeder scanning, manual SANE device, rotation, crop, searchable PDF, history and analysis.
+
+### Changed
+
+- MacSnip may use the local network for scanners.
+
 ## 1.7.0 – 2026-11-29
 
 Release notes: [docs/releases/v1.7.0.md](docs/releases/v1.7.0.md). First publication of 1.4.0 to 1.6.0 as well.

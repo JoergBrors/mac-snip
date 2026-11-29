@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import Combine
 import SwiftUI
 
@@ -19,6 +20,9 @@ final class AppCoordinator {
     private var browserModel: LibraryBrowserModel?
     private var analysisWindow: NSWindow?
     private let analysisModel = AnalysisModel()
+    private var scannerWindow: NSWindow?
+    private var scannerModel: ScannerSessionModel?
+    private lazy var imageCapture = ImageCaptureService()
     private var cameraWindow: NSWindow?
     private let cameraService = AVCameraService() // only lists cameras, never starts one
     private lazy var cameraMonitor = CameraMonitor(provider: cameraService)
@@ -86,6 +90,7 @@ final class AppCoordinator {
         clipboardMonitor?.setEnabled(false)
         if let camera = cameraModel { Task { await camera.close() } }
         cameraMonitor.stop()
+        scannerModel?.close()
         capture.cancel()
         hotkey.unregisterAll()
         hotkeyBackend.shutdown()
@@ -187,10 +192,106 @@ final class AppCoordinator {
         case .captureAndAnalyze: capture.toggle(mode: .region, purpose: .analyze)
         case .analyzeClipboard: analyzeClipboard()
         case .camera: openCameraOrCapture()
+        case .scanner: openScannerOrScan()
         case .openLibrary: showBrowser()
         case .searchLibrary:
             showBrowser()
             browserModel?.focusSearch()
+        }
+    }
+
+    // MARK: Scanner
+
+    /// The shortcut opens the scanner window; while it is open and ready, it scans.
+    private func openScannerOrScan() {
+        if let model = scannerModel, scannerWindow?.isVisible == true {
+            NSApp.activate()
+            scannerWindow?.makeKeyAndOrderFront(nil)
+            model.scan()
+            return
+        }
+        let settingsModel = settings
+        let sane = SANEProvider(manual: {
+            await MainActor.run {
+                SANEManualDevice(backend: settingsModel.settings.scannerBackend,
+                                 line: settingsModel.settings.scannerConfigLine)
+            }
+        })
+        let registry = ScannerRegistry(providers: [ImageCaptureProvider(service: imageCapture), sane])
+        let s = settings.settings
+        let preferences = ScannerSessionModel.Preferences(
+            deviceID: s.scannerID,
+            settings: ScanSettings(resolution: s.scanResolution, mode: s.scanMode, source: s.scanSource,
+                                   paper: s.scanPaper, duplex: s.scanDuplex),
+            straighten: s.scanStraighten, rotate: s.scanRotate)
+        let model = ScannerSessionModel(registry: registry, preferences: preferences) { [weak self] p in
+            guard let self else { return }
+            var changed = settings.settings
+            changed.scannerID = p.deviceID
+            changed.scanResolution = p.settings.resolution ?? changed.scanResolution
+            changed.scanMode = p.settings.mode ?? ""
+            changed.scanSource = p.settings.source ?? ""
+            changed.scanPaper = p.settings.paper
+            changed.scanDuplex = p.settings.duplex
+            changed.scanStraighten = p.straighten
+            changed.scanRotate = p.rotate
+            settings.settings = changed
+        }
+        model.onPages = { [weak self] pages in
+            guard let self else { return }
+            for page in pages {
+                librarian.record(page.box, source: .scanner, mode: nil, savedURL: nil, date: Date())
+            }
+            if pages.count == 1, settings.settings.analyzeContent { showAnalysis(of: pages[0].box) }
+        }
+        model.onFinished = { [weak self] error in
+            guard let self, settings.settings.scanNotifications, scannerWindow?.isKeyWindow != true else { return }
+            let text = error == nil ? L10n.t("scan.notification.done") : L10n.t("scan.notification.failed")
+            Task { await notifications.requestAuthorizationIfNeeded(); await notifications.post(title: "MacSnip", body: text) }
+        }
+        let view = ScannerView(model: model, settings: settings,
+                               analyze: { [weak self] in self?.showAnalysis(of: $0.box) },
+                               savePDF: { [weak self] in self?.savePDF($0) })
+        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
+        window.title = L10n.t("scan.title")
+        window.setContentSize(NSSize(width: 900, height: 660))
+        window.isReleasedWhenClosed = false
+        window.center()
+        scannerWindow = window
+        scannerModel = model
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.scannerWindow != nil else { return }
+                self.scannerModel?.close()
+                self.scannerModel = nil
+                self.scannerWindow?.contentViewController = nil
+                self.scannerWindow = nil
+                self.imageCapture.stop()
+            }
+        }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        Task { await model.search() }
+    }
+
+    private func savePDF(_ pages: [ScannedPage]) {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.pdf]
+        panel.nameFieldStringValue = L10n.t("scan.filename") + " " +
+            Date().formatted(.iso8601.year().month().day()) + ".pdf"
+        panel.directoryURL = bookmarks.selectedFolder() ?? StoragePaths.defaultDirectory
+        NSApp.activate()
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task { [weak self] in
+            let data = await Task.detached(priority: .userInitiated) {
+                DocumentProcessor.searchablePDF(pages.map { ($0, DocumentProcessor.recognize($0.box.image)) })
+            }.value
+            do {
+                guard let data else { throw ScannerError.noPages }
+                try data.write(to: url, options: .atomic)
+            } catch { self?.presentError(error) }
         }
     }
 

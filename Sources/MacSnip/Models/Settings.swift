@@ -37,6 +37,17 @@ struct AppSettings: Codable, Equatable, Sendable {
     var cameraMenuStatus = true
     var cameraNotifications = false
     var cameraNotifyPhonesOnly = true
+    var scannerID: String?
+    var scanResolution = 300
+    var scanMode = ""
+    var scanSource = ""
+    var scanPaper = PaperSize.maximum
+    var scanDuplex = false
+    var scanStraighten = false
+    var scanRotate = true
+    var scannerBackend = ""
+    var scannerConfigLine = ""
+    var scanNotifications = false
 
     // Output
     var copyToClipboard = true
@@ -104,7 +115,7 @@ enum RGBHex {
 /// Decodes stored settings tolerantly: unknown keys are ignored, missing keys take defaults,
 /// keys with the wrong type are dropped individually, and values are clamped afterwards.
 enum SettingsMigrator {
-    private static let optionalKeys: Set<String> = ["saveDirectoryPath", "cameraID", "cameraName"]
+    private static let optionalKeys: Set<String> = ["saveDirectoryPath", "cameraID", "cameraName", "scannerID"]
 
     static func decode(_ data: Data) -> AppSettings {
         guard var stored = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {

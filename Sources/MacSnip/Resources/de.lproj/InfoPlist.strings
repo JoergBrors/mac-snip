@@ -1,1 +1,2 @@
 "NSCameraUsageDescription" = "MacSnip verwendet die Kamera nur, solange das Kamerafenster geöffnet ist, um von Ihnen ausgelöste Bilder aufzunehmen.";
+"NSLocalNetworkUsageDescription" = "MacSnip sucht Scanner im lokalen Netzwerk und empfängt von Ihnen gestartete Scans.";

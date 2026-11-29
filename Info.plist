@@ -20,5 +20,7 @@
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSCameraUsageDescription</key><string>MacSnip uses the camera only while its camera window is open, to take pictures you request.</string>
   <key>NSCameraUseContinuityCameraDeviceType</key><true/>
+  <key>NSLocalNetworkUsageDescription</key><string>MacSnip looks for scanners on your local network and receives scans you start.</string>
+  <key>NSBonjourServices</key><array><string>_uscan._tcp</string><string>_uscans._tcp</string><string>_scanner._tcp</string></array>
 </dict>
 </plist>

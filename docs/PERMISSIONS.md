@@ -6,6 +6,7 @@
 | Notifications | only if enabled | capture notifications; camera connections and interruptions |
 | Paste from other apps (macOS 15.4+) | clipboard recording, or *Analyze clipboard image* (⌃⌥V) | read images other apps copied |
 | Camera | only when you open the camera window (⌃⌥K) | pictures and live reading from iPhone, built-in or USB cameras |
+| Local Network | scanner window, network scanners | find scanners and receive scans (also for the SANE program MacSnip starts) |
 | Login item | only if enabled | launch at login (`SMAppService`) |
 
 No Accessibility, Full Disk Access, microphone or administrator rights.

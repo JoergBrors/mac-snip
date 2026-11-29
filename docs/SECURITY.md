@@ -34,6 +34,17 @@
 - Files are written without overwriting existing ones. Filename templates are sanitized against path traversal.
 - Not sandboxed. Release builds enable the Hardened Runtime with one entitlement, `com.apple.security.device.camera`.
 
+## Scanners
+
+- Network use only for scanners, when the scanner window is opened or a scan is started: ImageCaptureCore or an
+  installed SANE program contacts devices on the local network. Scans may travel unencrypted, depending on device and
+  protocol.
+- SANE runs as the current user with arguments passed as an array (no shell), a minimal environment and time limits.
+  MacSnip runs `scanimage` only from the usual Homebrew and MacPorts folders; whoever can write there can replace it.
+- A manual entry is limited to a plain backend name and one line, stored in settings and MacSnip's own folder.
+- Temporary scan files are private and deleted after loading; a crash can leave them in the temporary folder.
+- Recognized text is not logged. Saved PDFs contain the recognized text.
+
 ## Camera
 
 - Activated only by opening the camera window; released when it closes. No audio, no video recording.

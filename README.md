@@ -32,6 +32,7 @@ Requirements: macOS 14 or newer. Built for Apple Silicon; a Universal Binary is 
 | ⌃⌥I | capture and analyze |
 | ⌃⌥V | analyze clipboard image |
 | ⌃⌥K | camera (iPhone, built-in, USB) |
+| ⌃⌥J | scanner |
 
 Change or disable them under *Settings → Shortcuts*. VoiceOver and some window managers use ⌃⌥ too.
 
@@ -73,6 +74,13 @@ and *Import from iPhone/iPad* for photos and document scans. Pictures run throug
 on-device pipeline as screenshots. The camera is on only while its window is open. See the
 [user guide](docs/USER-GUIDE.md#camera-and-iphone).
 
+## Scanners
+
+Scan from scanners macOS supports (ImageCaptureCore) or, optionally, through an installed SANE
+(`brew install sane-backends`): capabilities read from the device, preview, flatbed and document feeder, automatic
+rotation, optional crop, and searchable PDF. Pages go into the history and on-device analysis. Compatibility is not
+guaranteed; see the [user guide](docs/USER-GUIDE.md#scanning).
+
 ## Download
 
 With Homebrew ([details](docs/HOMEBREW.md)):
@@ -84,7 +92,7 @@ brew install --cask joergbrors/tap/macsnip
 ```
 
 Notarized builds for Apple silicon are on the [Releases page](https://github.com/JoergBrors/mac-snip/releases).
-Installation: [release notes](docs/releases/v1.7.0.md).
+Installation: [release notes](docs/releases/v1.8.0.md).
 
 ## Build, install, launch
 

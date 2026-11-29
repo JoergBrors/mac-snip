@@ -23,6 +23,7 @@
 | [0019](0019-camera-and-continuity-camera.md) | Camera and Continuity Camera | accepted |
 | [0020](0020-wireless-camera-resilience.md) | Wireless camera resilience | accepted |
 | [0021](0021-camera-monitoring-and-notifications.md) | Camera monitoring and notifications | accepted |
+| [0022](0022-scanner-providers.md) | Scanner providers | accepted |
 
 New decisions get the next number with Context, Decision, Alternatives and Consequences. Superseded records
 are kept and marked.

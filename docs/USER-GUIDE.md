@@ -27,6 +27,7 @@ Start MacSnip; the scissors icon appears in the menu bar. Grant Screen Recording
 | ⌃⌥I | Capture and analyze with AI |
 | ⌃⌥V | Analyze the image on the clipboard |
 | ⌃⌥K | Open the camera; take a picture |
+| ⌃⌥J | Open the scanner; scan |
 
 *Settings → Shortcuts* changes, disables or resets each one. A capture shortcut pressed during a capture cancels it.
 VoiceOver uses ⌃⌥ as its modifier: choose other combinations then. On PC keyboards check that ⌥ and ⌘ are not
@@ -112,6 +113,18 @@ the menu indicator, notifications (off by default) and diagnostics. *Refresh cam
 it cannot make macOS search. MacSnip cannot tell why a camera is missing, whether the iPhone is locked or how it is
 connected. After three unsuccessful automatic reconnections use *Try Again*.
 
+### Scanning
+
+⌃⌥J (menu *Scanner…*) searches for scanners. Choose device, source, color mode, resolution and paper size (only what
+the device reports), then *Preview* or *Scan*; *Cancel* stops. Each scan adds pages; *Save searchable PDF…* writes
+all of them. Click a page to analyze it. Closing the window discards unsaved pages (the history keeps them if enabled).
+
+- **Local network:** allow MacSnip under *System Settings → Privacy & Security → Local Network* and search again.
+- **Not listed:** scanners macOS does not support may work with SANE: `brew install sane-backends`.
+- **Manual SANE device:** if SANE does not find a network scanner, enter the backend and its configuration line, as in
+  `man sane-<backend>`. Example for one Samsung model: backend `xerox_mfp`, line `tcp <name or address> 9400`.
+- *Crop and straighten* works only when the sheet stands out from the background.
+
 ### Saving
 
 Enable *Save to File* and pick a folder (default `~/Pictures/MacSnip`); OneDrive and iCloud Drive work like any
@@ -152,6 +165,7 @@ MacSnip starten; in der Menüleiste erscheint die Schere. Bildschirmaufnahme erl
 | ⌃⌥I | Aufnehmen und mit KI analysieren |
 | ⌃⌥V | Bild aus der Zwischenablage analysieren |
 | ⌃⌥K | Kamera öffnen; Bild aufnehmen |
+| ⌃⌥J | Scanner öffnen; scannen |
 
 Unter *Einstellungen → Kurzbefehle* lässt sich jedes ändern, abschalten oder zurücksetzen. Ein Aufnahme-Kürzel
 während einer Aufnahme bricht sie ab. VoiceOver nutzt ⌃⌥ als Steuertasten: dann andere Kombinationen wählen. Bei
@@ -244,6 +258,22 @@ Neuverbinden, Menüanzeige, Mitteilungen (anfangs aus) und Diagnose. *Kameralist
 macOS neu ein; eine Suche kann es nicht auslösen. MacSnip kann nicht erkennen, warum eine Kamera fehlt, ob das
 iPhone gesperrt ist oder wie es verbunden ist. Nach drei erfolglosen automatischen Versuchen *Erneut versuchen*
 wählen.
+
+### Scannen
+
+⌃⌥J (Menü *Scanner…*) sucht Scanner. Gerät, Quelle, Farbmodus, Auflösung und Papierformat wählen (nur was das Gerät
+meldet), dann *Vorschau* oder *Scannen*; *Abbrechen* stoppt. Jeder Scan fügt Seiten hinzu; *Durchsuchbares PDF
+speichern…* schreibt alle. Ein Klick auf eine Seite analysiert sie. Beim Schließen werden ungespeicherte Seiten
+verworfen (das Bildarchiv behält sie, wenn aktiviert).
+
+- **Lokales Netzwerk:** MacSnip unter *Systemeinstellungen → Datenschutz & Sicherheit → Lokales Netzwerk* erlauben
+  und erneut suchen.
+- **Nicht gelistet:** Von macOS nicht unterstützte Scanner funktionieren eventuell mit SANE:
+  `brew install sane-backends`.
+- **Manuelles SANE-Gerät:** Findet SANE einen Netzwerkscanner nicht, Backend und Konfigurationszeile laut
+  `man sane-<backend>` eintragen. Beispiel für ein Samsung-Modell: Backend `xerox_mfp`, Zeile
+  `tcp <Name oder Adresse> 9400`.
+- *Zuschneiden und begradigen* wirkt nur, wenn sich das Blatt vom Hintergrund abhebt.
 
 ### Speichern
 

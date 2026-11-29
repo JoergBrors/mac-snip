@@ -101,6 +101,21 @@ flowchart LR
 Monitor and window use separate service instances
 ([ADR 0021](adr/0021-camera-monitoring-and-notifications.md)).
 
+## Scanners
+
+```mermaid
+flowchart LR
+  Window[ScannerView] --> Model[ScannerSessionModel]
+  Model --> Registry[ScannerRegistry: dedup, priority]
+  Registry --> ICA[ImageCaptureProvider]
+  Registry --> SANE[SANEProvider: scanimage process]
+  Model --> Clean[DocumentProcessor: rotate, crop]
+  Clean --> Library[LibraryService and analysis]
+  Clean --> PDF[Searchable PDF]
+```
+
+`Core/Scanner`; see [ADR 0022](adr/0022-scanner-providers.md).
+
 ## Delayed capture
 
 ```mermaid
