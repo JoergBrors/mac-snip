@@ -8,14 +8,18 @@ Latest published release: **1.3.0**. Version **1.8.0** is prepared locally (incl
   providers, scanner window, document processing, searchable PDF.
 - `make test`: 223 tests, 7 skipped, 0 failures, including one live run against a Samsung M267x/287x (discovery and
   capabilities only).
-- Local `make release` of commit `03cd2ce`: arm64 app and DMG accepted by the notary service, RELEASABLE. Not
+- Fixed after the real scans: scan area per source; paper *automatic* limits the feeder to regional paper length.
+  One real feeder sheet before the fix gave a searchable PDF; the new paper default has not been tried with a sheet.
+- Current preparation: local `make release` of commit `5f34f6f`: arm64 app and DMG accepted by the notary service,
+  RELEASABLE; `make check` passed (224 tests, 8 skipped, 0 failures). Not published.
+- Superseded: local `make release` of commit `03cd2ce`: arm64 app and DMG accepted by the notary service, RELEASABLE. Not
   published.
 - The first `make check` before that commit failed once (3 assertions in `testModelDoesNotInventLandmarksOrLogos`:
   the system language model reported its features unavailable; run took 197 s). The release build's tests and a
   repeated `make check` passed (223 tests, 8 skipped, 0 failures).
 - Later: one real flatbed scan through `SANEProvider` transferred a page (details in docs/TESTING.md, S1). One
   unrelated model test (`testAppleIntelligenceDescribesAPictureWithoutText`) failed in that run and passed in the next.
-- **Not verified:** preview, feeder, cancellation on a device, ImageCaptureCore with a
+- **Not verified:** several feeder sheets, preview, feeder, cancellation on a device, ImageCaptureCore with a
   device, the scanner window in the running app, crop on real documents, the release build's network access.
 - **Not implemented:** own eSCL and WSD clients, own network discovery, SANE connection monitoring and connection
   notifications, diagnostics beyond capabilities and provider messages, documents as one multi-page history entry,
