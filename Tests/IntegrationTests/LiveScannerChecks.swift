@@ -23,26 +23,34 @@ final class LiveScannerChecks: XCTestCase {
         print("LIVE device=\(device.name) resolutions=\(capabilities.resolutions) modes=\(capabilities.modes) sources=\(capabilities.sources) area=\(String(describing: capabilities.maximumArea))")
         XCTAssertFalse(capabilities.resolutions.isEmpty)
         guard lines.count > 2, lines[2] == "scan" else { return }
-        let settings = ScanSettings(resolution: 150, mode: "Color", source: "Flatbed").fitted(to: capabilities)
+        let settings = ScanSettings(resolution: 150, mode: "Color", source: lines.count > 3 ? lines[3] : "Flatbed")
+            .fitted(to: capabilities)
         let started = Date()
         let fractions = Fractions()
         let raw = try await provider.scan(device, settings: settings) { _, fraction in fractions.add(fraction) }
         let first = try XCTUnwrap(raw.first)
         print("LIVE scan pages=\(raw.count) size=\(first.box.image.width)x\(first.box.image.height) "
             + "seconds=\(Int(Date().timeIntervalSince(started))) progressReports=\(fractions.count)")
-        let page = DocumentProcessor.process(first, straighten: false, rotate: true)
-        let text = DocumentProcessor.recognize(page.box.image)
-        let pdf = try XCTUnwrap(DocumentProcessor.searchablePDF([(page, text)]))
+        let results = raw.map { scanned in
+            let page = DocumentProcessor.process(scanned, straighten: false, rotate: true)
+            return (page: page, lines: DocumentProcessor.recognize(page.box.image))
+        }
+        let pdf = try XCTUnwrap(DocumentProcessor.searchablePDF(results))
         let folder = file.deletingLastPathComponent().appendingPathComponent("scanner-live")
+        try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try ImageEncodingService().encode(page.box.image, format: .png, jpegQuality: 1)
-            .write(to: folder.appendingPathComponent("page.png"))
-        try pdf.write(to: folder.appendingPathComponent("page.pdf"))
+        for (index, result) in results.enumerated() {
+            try ImageEncodingService().encode(result.page.box.image, format: .png, jpegQuality: 1)
+                .write(to: folder.appendingPathComponent("page-\(index + 1).png"))
+            print("LIVE page \(index + 1) size=\(result.page.box.image.width)x\(result.page.box.image.height) "
+                + "lines=\(result.lines.count)")
+        }
+        try pdf.write(to: folder.appendingPathComponent("scan.pdf"))
         let document = try XCTUnwrap(PDFDocument(data: pdf))
         let box = try XCTUnwrap(document.page(at: 0)).bounds(for: .mediaBox)
         // Only counts are printed: the content of the document stays out of the log.
-        print("LIVE output size=\(page.box.image.width)x\(page.box.image.height) lines=\(text.count) "
-            + "pdfCharacters=\(document.string?.count ?? 0) pdfPoints=\(Int(box.width))x\(Int(box.height))")
+        print("LIVE pdf pages=\(document.pageCount) characters=\(document.string?.count ?? 0) "
+            + "points=\(Int(box.width))x\(Int(box.height))")
     }
 }
 
