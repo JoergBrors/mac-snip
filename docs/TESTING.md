@@ -41,6 +41,11 @@ hardware and a person. Results so far (2026-11-29, Mac17,14, macOS 27.2.1; iPhon
 | C17 | Preferred camera survives a restart; reconnection off and on | open |
 | C18 | Diagnostics and *Refresh camera list* with iPhone, built-in and USB cameras | open |
 
+## User confirmation
+
+2026-11-29: before approving the 1.8.0 publication the user reported that everything works so far. Which checks that
+covers was not recorded, so the open entries below stay open.
+
 ## Scanners: real hardware
 
 Automated tests (`ScannerTests`) use mock providers and processes. `LiveScannerChecks` runs only with
