@@ -41,7 +41,7 @@ struct AppSettings: Codable, Equatable, Sendable {
     var scanResolution = 300
     var scanMode = ""
     var scanSource = ""
-    var scanPaper = PaperSize.maximum
+    var scanPaperSize = PaperSize.automatic
     var scanDuplex = false
     var scanStraighten = false
     var scanRotate = true

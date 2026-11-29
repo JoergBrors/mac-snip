@@ -222,7 +222,7 @@ final class AppCoordinator {
         let preferences = ScannerSessionModel.Preferences(
             deviceID: s.scannerID,
             settings: ScanSettings(resolution: s.scanResolution, mode: s.scanMode, source: s.scanSource,
-                                   paper: s.scanPaper, duplex: s.scanDuplex),
+                                   paper: s.scanPaperSize, duplex: s.scanDuplex),
             straighten: s.scanStraighten, rotate: s.scanRotate)
         let model = ScannerSessionModel(registry: registry, preferences: preferences) { [weak self] p in
             guard let self else { return }
@@ -231,7 +231,7 @@ final class AppCoordinator {
             changed.scanResolution = p.settings.resolution ?? changed.scanResolution
             changed.scanMode = p.settings.mode ?? ""
             changed.scanSource = p.settings.source ?? ""
-            changed.scanPaper = p.settings.paper
+            changed.scanPaperSize = p.settings.paper
             changed.scanDuplex = p.settings.duplex
             changed.scanStraighten = p.straighten
             changed.scanRotate = p.rotate

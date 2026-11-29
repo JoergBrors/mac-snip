@@ -20,11 +20,11 @@ final class LiveScannerChecks: XCTestCase {
             throw XCTSkip("no device listed; check that macOS allows the test host access to the local network")
         }
         let capabilities = try await provider.capabilities(of: device)
-        print("LIVE device=\(device.name) resolutions=\(capabilities.resolutions) modes=\(capabilities.modes) sources=\(capabilities.sources) area=\(String(describing: capabilities.maximumArea))")
+        print("LIVE device=\(device.name) resolutions=\(capabilities.resolutions) modes=\(capabilities.modes) sources=\(capabilities.sources) area=\(String(describing: capabilities.maximumArea)) perSource=\(capabilities.sourceAreas.mapValues { Int($0.height) }.sorted { $0.key < $1.key })")
         XCTAssertFalse(capabilities.resolutions.isEmpty)
         guard lines.count > 2, lines[2] == "scan" else { return }
         let settings = ScanSettings(resolution: 150, mode: "Color", source: lines.count > 3 ? lines[3] : "Flatbed")
-            .fitted(to: capabilities)
+            .resolved(for: capabilities)
         let started = Date()
         let fractions = Fractions()
         let raw = try await provider.scan(device, settings: settings) { _, fraction in fractions.add(fraction) }

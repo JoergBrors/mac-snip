@@ -98,9 +98,26 @@ final class ScannerTests: XCTestCase {
         XCTAssertEqual(fitted.resolution, 300)
         XCTAssertEqual(fitted.mode, "Color")
         XCTAssertEqual(fitted.source, "Flatbed")
-        XCTAssertEqual(fitted.paper, .maximum, "legal is longer than the glass")
+        XCTAssertEqual(fitted.paper, .automatic, "legal is longer than the glass")
         XCTAssertFalse(fitted.duplex)
         XCTAssertEqual(ScanSettings(paper: .a4).fitted(to: c).paper, .a4)
+    }
+
+    func testEachSourceHasItsOwnArea() async throws {
+        let provider = sane { arguments, _ in
+            let long = arguments.contains("ADF") || arguments.contains("Auto") || !arguments.contains("--source")
+            let output = long ? realOptions.replacingOccurrences(of: "297.18", with: "355.6") : realOptions
+            return ProcessResult(status: 0, output: output, errorOutput: "")
+        }
+        let c = try await provider.capabilities(of: device("sane", "a"))
+        XCTAssertEqual(c.area(for: "Flatbed")?.height ?? 0, 297.18, accuracy: 0.01)
+        XCTAssertEqual(c.area(for: "ADF")?.height ?? 0, 355.6, accuracy: 0.01)
+        XCTAssertEqual(ScanSettings(source: "ADF", paper: .legal).fitted(to: c).paper, .legal)
+        XCTAssertEqual(ScanSettings(source: "Flatbed", paper: .legal).fitted(to: c).paper, .automatic)
+        XCTAssertEqual(ScanSettings(source: "ADF").resolved(for: c, region: "DE").paper, .a4)
+        XCTAssertEqual(ScanSettings(source: "ADF").resolved(for: c, region: "US").paper, .letter)
+        XCTAssertEqual(ScanSettings(source: "Flatbed").resolved(for: c, region: "DE").paper, .maximum)
+        XCTAssertEqual(ScanSettings(source: "ADF", paper: .maximum).resolved(for: c, region: "DE").paper, .maximum)
     }
 
     func testArgumentsAreSeparateAndBatchOnlyForFeeder() {
@@ -109,6 +126,9 @@ final class ScannerTests: XCTestCase {
         XCTAssertEqual(flat[1], "x; rm -rf /", "passed as one argument, never through a shell")
         XCTAssertTrue(flat.contains("-o"))
         XCTAssertEqual(flat[flat.firstIndex(of: "-x")! + 1], "210")
+        let sheet = SANEProvider.arguments(device: d, settings: ScanSettings(source: "ADF", paper: .a4), directory: folder)
+        XCTAssertFalse(sheet.contains("-x"))
+        XCTAssertEqual(sheet[sheet.firstIndex(of: "-y")! + 1], "297")
         let feeder = SANEProvider.arguments(device: d, settings: ScanSettings(source: "ADF"), directory: folder)
         XCTAssertTrue(feeder.contains { $0.hasPrefix("--batch=") })
         XCTAssertFalse(feeder.contains("-o"))

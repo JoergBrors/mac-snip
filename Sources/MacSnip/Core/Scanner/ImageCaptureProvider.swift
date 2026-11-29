@@ -103,10 +103,17 @@ final class ImageCaptureService: NSObject {
         result.resolutions = Array(preferred.prefix(20))
         result.modes = ICAChoice.modes
         unit.measurementUnit = .centimeters
-        result.maximumArea = CGSize(width: unit.physicalSize.width * 10, height: unit.physicalSize.height * 10)
+        func area(_ unit: ICScannerFunctionalUnit) -> CGSize {
+            CGSize(width: unit.physicalSize.width * 10, height: unit.physicalSize.height * 10)
+        }
+        result.maximumArea = area(unit)
+        result.sourceAreas[first] = area(unit)
         if types.contains(ICScannerFunctionalUnitType.documentFeeder.rawValue) {
             try await select(.documentFeeder, on: device)
-            result.supportsDuplex = (device.selectedFunctionalUnit as? ICScannerFunctionalUnitDocumentFeeder)?
+            let feederUnit = device.selectedFunctionalUnit
+            feederUnit.measurementUnit = .centimeters
+            result.sourceAreas[ICAChoice.feeder] = area(feederUnit)
+            result.supportsDuplex = (feederUnit as? ICScannerFunctionalUnitDocumentFeeder)?
                 .supportsDuplexScanning ?? false
         }
         return result

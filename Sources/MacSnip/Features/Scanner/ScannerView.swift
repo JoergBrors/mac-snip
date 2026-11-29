@@ -44,7 +44,9 @@ struct ScannerView: View {
                     }
                 }
                 Picker(L10n.t("scan.paper"), selection: $model.preferences.settings.paper) {
-                    ForEach(PaperSize.allCases.filter { $0.fits(capabilities.maximumArea) }, id: \.self) {
+                    ForEach(PaperSize.allCases.filter {
+                        $0.fits(capabilities.area(for: model.preferences.settings.source))
+                    }, id: \.self) {
                         Text($0.title).tag($0)
                     }
                 }
@@ -71,7 +73,7 @@ struct ScannerView: View {
             if let c = model.capabilities {
                 Text(c.resolutions.map(String.init).joined(separator: ", ") + " dpi")
                 Text((c.sources + c.modes).joined(separator: ", "))
-                if let area = c.maximumArea { Text("\(Int(area.width)) × \(Int(area.height)) mm") }
+                if let area = c.area(for: model.preferences.settings.source) { Text("\(Int(area.width)) × \(Int(area.height)) mm") }
             }
             Text(L10n.t("scan.diagnostics.note")).foregroundStyle(.secondary)
         }

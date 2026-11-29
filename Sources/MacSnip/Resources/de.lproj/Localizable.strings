@@ -471,3 +471,4 @@
 "scan.error.gone" = "Der Scanner ist nicht mehr verfügbar.";
 "scan.notification.done" = "Scan abgeschlossen";
 "scan.notification.failed" = "Scan fehlgeschlagen";
+"scan.paper.automatic" = "Automatisch";

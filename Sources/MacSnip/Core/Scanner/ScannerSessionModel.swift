@@ -21,7 +21,16 @@ final class ScannerSessionModel: ObservableObject {
     @Published private(set) var problems: [String: String] = [:]
     @Published private(set) var selected: ScannerDevice?
     @Published private(set) var capabilities: ScannerCapabilities?
-    @Published var preferences: Preferences { didSet { remember(preferences) } }
+    @Published var preferences: Preferences {
+        didSet {
+            // A changed source may not hold the chosen paper.
+            if let capabilities {
+                let fitted = preferences.settings.fitted(to: capabilities)
+                if fitted != preferences.settings { preferences.settings = fitted; return }
+            }
+            remember(preferences)
+        }
+    }
     @Published private(set) var pages: [ScannedPage] = []
     @Published private(set) var preview: ScannedPage?
 
@@ -90,11 +99,12 @@ final class ScannerSessionModel: ObservableObject {
     private func start(isPreview: Bool) {
         guard canScan, let device = selected, let provider = registry.provider(for: device),
               let capabilities else { return }
-        var settings = preferences.settings.fitted(to: capabilities)
+        var settings = preferences.settings
         if isPreview {
             settings.resolution = capabilities.resolutions.min()
             settings.source = capabilities.sources.first { !ScanSettings(source: $0).usesFeeder } ?? settings.source
         }
+        settings = settings.resolved(for: capabilities)
         let straighten = preferences.straighten, rotate = preferences.rotate
         generation += 1
         let session = generation

@@ -18,6 +18,8 @@ M267x/287x) advertised no eSCL/AirScan service, was not listed by an ImageCaptur
 - **SANE** (priority 10, optional): an installed `scanimage` is run as a separate process with an argument array,
   a minimal environment and time limits. Capabilities are parsed from its option list. A manual device (backend name
   and configuration line) is written to MacSnip's own `SANE_CONFIG_DIR`; the system configuration stays untouched.
+- **Areas and paper:** the area is read per source. Paper *automatic* (default) is the whole glass, or for a feeder
+  the regional paper length (A4, or Letter in the US, Canada and Mexico); the feeder width is never limited.
 - **Documents:** automatic rotation; optional crop and perspective correction when a sheet is clearly distinct from
   its background; searchable PDF with invisible Vision text. Pages enter the image history and analysis.
 - **Files:** transferred scans live in a private temporary folder only until loaded.

@@ -123,6 +123,7 @@ all of them. Click a page to analyze it. Closing the window discards unsaved pag
 - **Not listed:** scanners macOS does not support may work with SANE: `brew install sane-backends`.
 - **Manual SANE device:** if SANE does not find a network scanner, enter the backend and its configuration line, as in
   `man sane-<backend>`. Example for one Samsung model: backend `xerox_mfp`, line `tcp <name or address> 9400`.
+- *Automatic* paper size uses the whole glass, and for the feeder the length of A4 (US, Canada, Mexico: Letter).
 - *Crop and straighten* works only when the sheet stands out from the background.
 
 ### Saving
@@ -273,6 +274,8 @@ verworfen (das Bildarchiv behält sie, wenn aktiviert).
 - **Manuelles SANE-Gerät:** Findet SANE einen Netzwerkscanner nicht, Backend und Konfigurationszeile laut
   `man sane-<backend>` eintragen. Beispiel für ein Samsung-Modell: Backend `xerox_mfp`, Zeile
   `tcp <Name oder Adresse> 9400`.
+- Das Papierformat *Automatisch* nutzt das ganze Glas und beim Einzug die Länge von A4 (USA, Kanada, Mexiko:
+  Letter).
 - *Zuschneiden und begradigen* wirkt nur, wenn sich das Blatt vom Hintergrund abhebt.
 
 ### Speichern

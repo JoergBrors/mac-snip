@@ -53,8 +53,9 @@ Results 2026-11-29, Samsung M267x/287x over the network, sane-backends 1.4.0:
   (local network permission is suspected). The same query from a shell succeeded.
 - ImageCaptureCore command line probe: no scanner listed (not tried inside the app).
 
-Known: the scan area is read for the device's current default source only. This scanner reports 297 mm for Flatbed
-and 355.6 mm for ADF and Auto, so *Legal* can be offered although the flatbed is shorter.
+The scan area is read for every source: this scanner reports 297 mm for Flatbed and 355.6 mm for ADF. *Auto* reported 355.6 mm while a sheet lay in the feeder and 297 mm later; what it depends on is not
+established.
+*Automatic* paper limits the feeder to the regional paper length; not yet tried with a sheet.
 
 | # | Check | Result |
 | --- | --- | --- |

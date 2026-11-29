@@ -142,7 +142,20 @@ struct SANEProvider: ScannerProvider {
     func capabilities(of device: ScannerDevice) async throws -> ScannerCapabilities {
         let result = try await run(["-d", device.localID, "-A"], timeout: .seconds(60))
         guard result.status == 0 else { throw Self.message(result) }
-        return SANEParser.capabilities(result.output)
+        var capabilities = SANEParser.capabilities(result.output)
+        // The option list describes the current source only, so ask once per source.
+        for source in capabilities.sources {
+            try Task.checkCancellation()
+            let answer = try await run(["-d", device.localID, "--source", source, "-A"], timeout: .seconds(60))
+            if answer.status == 0, let area = SANEParser.capabilities(answer.output).maximumArea {
+                capabilities.sourceAreas[source] = area
+            }
+        }
+        // For a source that did not answer, only what every other one can hold is offered.
+        if let smallest = capabilities.sourceAreas.values.min(by: { $0.height < $1.height }) {
+            capabilities.maximumArea = smallest
+        }
+        return capabilities
     }
 
     static func arguments(device: ScannerDevice, settings: ScanSettings, directory: URL) -> [String] {
@@ -151,8 +164,9 @@ struct SANEProvider: ScannerProvider {
         if let mode = settings.mode { arguments += ["--mode", mode] }
         if let resolution = settings.resolution { arguments += ["--resolution", String(resolution)] }
         if let size = settings.paper.millimetres {
-            arguments += ["-x", String(format: "%.0f", size.width.rounded(.down)),
-                          "-y", String(format: "%.0f", size.height.rounded(.down))]
+            // Feeders may guide the sheet in the middle: limit only the length there, never cut a side.
+            if !settings.usesFeeder { arguments += ["-x", String(format: "%.0f", size.width.rounded(.down))] }
+            arguments += ["-y", String(format: "%.0f", size.height.rounded(.down))]
         }
         if settings.usesFeeder {
             arguments += ["--batch=\(directory.path)/page-%04d.tif", "--batch-count=\(maximumPages)"]

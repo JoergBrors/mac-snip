@@ -17,14 +17,18 @@ struct ScannerCapabilities: Equatable, Sendable {
     var sources: [String] = []
     /// Largest scan area in millimetres, when reported.
     var maximumArea: CGSize?
+    /// Sources can differ: a document feeder often takes longer sheets than the glass.
+    var sourceAreas: [String: CGSize] = [:]
     var supportsDuplex = false
+
+    func area(for source: String?) -> CGSize? { source.flatMap { sourceAreas[$0] } ?? maximumArea }
 }
 
 struct ScanSettings: Equatable, Sendable {
     var resolution: Int?
     var mode: String?
     var source: String?
-    var paper = PaperSize.maximum
+    var paper = PaperSize.automatic
     var duplex = false
 
     /// Keeps wishes the device supports and replaces the others with its defaults.
@@ -37,8 +41,19 @@ struct ScanSettings: Equatable, Sendable {
             result.mode = capabilities.modes.first { $0.lowercased().contains("color") } ?? capabilities.modes.first
         }
         if !capabilities.sources.contains(source ?? "") { result.source = capabilities.sources.first }
-        if !paper.fits(capabilities.maximumArea) { result.paper = .maximum }
+        if !paper.fits(capabilities.area(for: result.source)) { result.paper = .automatic }
         result.duplex = duplex && capabilities.supportsDuplex
+        return result
+    }
+
+    /// The settings sent to a device: *automatic* becomes the usual paper of the region for a feeder, whose area
+    /// is longer than a sheet, and the whole area otherwise.
+    func resolved(for capabilities: ScannerCapabilities, region: String? = Locale.current.region?.identifier)
+        -> ScanSettings {
+        var result = fitted(to: capabilities)
+        guard result.paper == .automatic else { return result }
+        let usual = PaperSize.usual(region: region)
+        result.paper = result.usesFeeder && usual.fits(capabilities.area(for: result.source)) ? usual : .maximum
         return result
     }
 
@@ -50,11 +65,15 @@ struct ScanSettings: Equatable, Sendable {
 }
 
 enum PaperSize: String, CaseIterable, Codable, Sendable {
-    case maximum, a4, a5, a6, letter, legal
+    case automatic, maximum, a4, a5, a6, letter, legal
+
+    static func usual(region: String?) -> PaperSize {
+        ["US", "CA", "MX"].contains(region ?? "") ? .letter : .a4
+    }
 
     var millimetres: CGSize? {
         switch self {
-        case .maximum: nil
+        case .automatic, .maximum: nil
         case .a4: CGSize(width: 210, height: 297)
         case .a5: CGSize(width: 148, height: 210)
         case .a6: CGSize(width: 105, height: 148)
@@ -70,7 +89,13 @@ enum PaperSize: String, CaseIterable, Codable, Sendable {
         return size.width <= area.width + 1 && size.height <= area.height + 1
     }
 
-    var title: String { self == .maximum ? L10n.t("scan.paper.maximum") : rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .automatic: L10n.t("scan.paper.automatic")
+        case .maximum: L10n.t("scan.paper.maximum")
+        default: rawValue.capitalized
+        }
+    }
 }
 
 /// A scanned page held in memory.
