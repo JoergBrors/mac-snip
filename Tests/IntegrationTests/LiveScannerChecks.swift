@@ -1,3 +1,4 @@
+import PDFKit
 import XCTest
 @testable import MacSnip
 
@@ -22,8 +23,32 @@ final class LiveScannerChecks: XCTestCase {
         print("LIVE device=\(device.name) resolutions=\(capabilities.resolutions) modes=\(capabilities.modes) sources=\(capabilities.sources) area=\(String(describing: capabilities.maximumArea))")
         XCTAssertFalse(capabilities.resolutions.isEmpty)
         guard lines.count > 2, lines[2] == "scan" else { return }
-        let settings = ScanSettings(resolution: 75, mode: "Gray", source: "Flatbed").fitted(to: capabilities)
-        let pages = try await provider.scan(device, settings: settings) { _, _ in }
-        print("LIVE scan pages=\(pages.count) size=\(pages[0].box.image.width)x\(pages[0].box.image.height)")
+        let settings = ScanSettings(resolution: 150, mode: "Color", source: "Flatbed").fitted(to: capabilities)
+        let started = Date()
+        let fractions = Fractions()
+        let raw = try await provider.scan(device, settings: settings) { _, fraction in fractions.add(fraction) }
+        let first = try XCTUnwrap(raw.first)
+        print("LIVE scan pages=\(raw.count) size=\(first.box.image.width)x\(first.box.image.height) "
+            + "seconds=\(Int(Date().timeIntervalSince(started))) progressReports=\(fractions.count)")
+        let page = DocumentProcessor.process(first, straighten: false, rotate: true)
+        let text = DocumentProcessor.recognize(page.box.image)
+        let pdf = try XCTUnwrap(DocumentProcessor.searchablePDF([(page, text)]))
+        let folder = file.deletingLastPathComponent().appendingPathComponent("scanner-live")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try ImageEncodingService().encode(page.box.image, format: .png, jpegQuality: 1)
+            .write(to: folder.appendingPathComponent("page.png"))
+        try pdf.write(to: folder.appendingPathComponent("page.pdf"))
+        let document = try XCTUnwrap(PDFDocument(data: pdf))
+        let box = try XCTUnwrap(document.page(at: 0)).bounds(for: .mediaBox)
+        // Only counts are printed: the content of the document stays out of the log.
+        print("LIVE output size=\(page.box.image.width)x\(page.box.image.height) lines=\(text.count) "
+            + "pdfCharacters=\(document.string?.count ?? 0) pdfPoints=\(Int(box.width))x\(Int(box.height))")
     }
+}
+
+private final class Fractions: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [Double] = []
+    func add(_ value: Double?) { if let value { lock.withLock { values.append(value) } } }
+    var count: Int { lock.withLock { values.count } }
 }

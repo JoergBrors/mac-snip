@@ -53,13 +53,16 @@ Results 2026-11-29, Samsung M267x/287x over the network, sane-backends 1.4.0:
   (local network permission is suspected). The same query from a shell succeeded.
 - ImageCaptureCore command line probe: no scanner listed (not tried inside the app).
 
+Known: the scan area is read for the device's current default source only. This scanner reports 297 mm for Flatbed
+and 355.6 mm for ADF and Auto, so *Legal* can be offered although the flatbed is shorter.
+
 | # | Check | Result |
 | --- | --- | --- |
-| S1 | Real flatbed scan and preview, image correct | open |
+| S1 | Real flatbed scan and preview, image correct | transfer passed: 150 dpi color, 1275 × 1784 px, 63 s, 57 progress reports; content not confirmed, preview open |
 | S2 | Multi-page scan from the feeder, empty feeder | open |
 | S3 | Cancel during a scan; scanner usable afterwards | open |
 | S4 | Resolutions, color modes, paper sizes | open |
-| S5 | Searchable PDF of a real document, rotation, crop | open |
+| S5 | Searchable PDF of a real document, rotation, crop | open; PDF of the test scan created, no text on it to find |
 | S6 | An ImageCaptureCore scanner (USB or AirScan), duplex | open, no device |
 | S7 | Local network prompt in the notarized app | open |
 
