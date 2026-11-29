@@ -1,6 +1,6 @@
 # Implementation status (2026-11-29)
 
-Latest published release: **1.3.0**. Version **1.8.0** is prepared locally (including the unpublished 1.4.0 to 1.7.0): not pushed, not tagged, not published.
+Latest published release: **1.8.0** (2026-11-29), which first publishes 1.4.0 to 1.7.0 as well.
 
 ## 1.8.0: scanners
 
@@ -13,9 +13,9 @@ Latest published release: **1.3.0**. Version **1.8.0** is prepared locally (incl
 - 2026-11-29: the user reported that everything works so far and approved publication.
 - Real three-sheet feeder scan showed a hang after `scanimage` ended; fixed (`ProcessRunner`).
 - Current preparation: local `make release` of commit `1b13682`: arm64 app and DMG accepted by the notary service,
-  RELEASABLE; `make check` passed (225 tests, 8 skipped, 0 failures). Not published.
+  RELEASABLE; `make check` passed (225 tests, 8 skipped, 0 failures).
 - Superseded, contains the hang: local `make release` of commit `5f34f6f`: arm64 app and DMG accepted by the notary service,
-  RELEASABLE; `make check` passed (224 tests, 8 skipped, 0 failures). Not published.
+  RELEASABLE; `make check` passed (224 tests, 8 skipped, 0 failures).
 - Superseded: local `make release` of commit `03cd2ce`: arm64 app and DMG accepted by the notary service, RELEASABLE. Not
   published.
 - The first `make check` before that commit failed once (3 assertions in `testModelDoesNotInventLandmarksOrLogos`:
@@ -32,7 +32,7 @@ Latest published release: **1.3.0**. Version **1.8.0** is prepared locally (incl
 ## 1.7.0: camera monitoring and notifications
 
 - Implemented per [ADR 0021](docs/adr/0021-camera-monitoring-and-notifications.md).
-- Superseded by 1.8.0: local `make release` of commit `91c1df5`: arm64 app and DMG accepted by the notary service, RELEASABLE. Not published.
+- Superseded by 1.8.0: local `make release` of commit `91c1df5`: arm64 app and DMG accepted by the notary service, RELEASABLE.
 - `make test`: 209 tests, 7 skipped, 0 failures. Mock camera only; the camera settings tab was checked as a rendered
   screenshot.
 - **Not verified:** real system events, menu indicator, notifications, diagnostics values and reconnection in the
@@ -49,9 +49,9 @@ Latest published release: **1.3.0**. Version **1.8.0** is prepared locally (incl
 - Wireless resilience per [ADR 0020](docs/adr/0020-wireless-camera-resilience.md): health check, reconnection,
   switching; additionally an inactive video connection no longer reaches the capture call. Tested with the mock camera.
 - Superseded by 1.7.0: local `make release` of commit `525f0df`: arm64 app and DMG accepted by the notary service,
-  RELEASABLE. `make check` passed (202 tests, 7 skipped, 0 failures). Not published.
+  RELEASABLE. `make check` passed (202 tests, 7 skipped, 0 failures).
 - Superseded, contains the crash: local `make release` of commit `2bbc267`: arm64 app and DMG accepted by the notary service, RELEASABLE; camera
-  entitlement present. Preparation only.
+  entitlement present.
 - `make check`: 196 tests, with 7 tests skipped and 0 failures. Camera tests use a mock camera, generated PDFs and a private pasteboard.
 - Earlier check on this Mac: one external camera listed, no iPhone visible, camera permission not yet requested.
 - **Not verified:** no camera has been opened by this code. Preview, still capture, video fallback, rotation, live
@@ -61,7 +61,7 @@ Latest published release: **1.3.0**. Version **1.8.0** is prepared locally (incl
 ## 1.5.0: orientation, codes, hardware inventory
 
 - Implemented per [ADR 0018](docs/adr/0018-orientation-codes-and-hardware-inventory.md).
-- Local `make release` of commit `ac346a1`: arm64 app and DMG accepted by the notary service, RELEASABLE. Preparation only.
+- Local `make release` of commit `ac346a1`: arm64 app and DMG accepted by the notary service, RELEASABLE.
 - `make check`: 183 tests, with 7 tests skipped and 0 failures. Synthetic labels with CoreImage-generated QR and Code128 codes were read by real Vision at
   0, 90, 180 and 270 degrees; the anonymized rotated label revealed no serial number, MAC or code.
 - Found by testing and fixed: a MAC address produced a false "1 A" specification; redaction margins grew with the
@@ -100,6 +100,7 @@ Latest published release: **1.3.0**. Version **1.8.0** is prepared locally (incl
 
 | Version | Tag commit | Published files verified |
 | --- | --- | --- |
+| [1.8.0](https://github.com/JoergBrors/mac-snip/releases/tag/v1.8.0) | `434d5db` | yes; pipeline run 46210866360, signing approved by the owner; tap updated |
 | [1.3.0](https://github.com/JoergBrors/mac-snip/releases/tag/v1.3.0) | `c735390` | yes; built, signed, notarized and published by `release.yml` run 46195005153 |
 | [1.2.0](https://github.com/JoergBrors/mac-snip/releases/tag/v1.2.0) | `95543fc` | yes; built locally |
 | [1.1.0](https://github.com/JoergBrors/mac-snip/releases/tag/v1.1.0) | `4f68895` | yes; built locally |
