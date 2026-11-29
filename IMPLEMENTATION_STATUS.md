@@ -8,6 +8,11 @@ Latest published release: **1.3.0**. Version **1.8.0** is prepared locally (incl
   providers, scanner window, document processing, searchable PDF.
 - `make test`: 223 tests, 7 skipped, 0 failures, including one live run against a Samsung M267x/287x (discovery and
   capabilities only).
+- Local `make release` of commit `03cd2ce`: arm64 app and DMG accepted by the notary service, RELEASABLE. Not
+  published.
+- The first `make check` before that commit failed once (3 assertions in `testModelDoesNotInventLandmarksOrLogos`:
+  the system language model reported its features unavailable; run took 197 s). The release build's tests and a
+  repeated `make check` passed (223 tests, 8 skipped, 0 failures).
 - **Not verified:** any real image transfer, preview, feeder, cancellation on a device, ImageCaptureCore with a
   device, the scanner window in the running app, crop on real documents, the release build's network access.
 - **Not implemented:** own eSCL and WSD clients, own network discovery, SANE connection monitoring and connection
