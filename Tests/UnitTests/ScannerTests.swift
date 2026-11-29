@@ -266,6 +266,22 @@ final class ScannerTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(started), 10)
     }
 
+    func testManyShortProcessesAllFinish() async throws {
+        let runner = ProcessRunner()
+        let finished = try await withThrowingTaskGroup(of: Int32.self) { group in
+            for _ in 0..<400 {
+                group.addTask {
+                    try await runner.run(URL(fileURLWithPath: "/usr/bin/true"), arguments: [], environment: [:],
+                                         timeout: .seconds(30)) { _ in }.status
+                }
+            }
+            var count = 0
+            for try await status in group where status == 0 { count += 1 }
+            return count
+        }
+        XCTAssertEqual(finished, 400)
+    }
+
     func testSearchablePDFHasPageSizeAndText() throws {
         let lines = [PDFTextLine(text: "Invoice 4711", box: CGRect(x: 0.1, y: 0.7, width: 0.6, height: 0.1))]
         let data = try XCTUnwrap(DocumentProcessor.searchablePDF([(page(850, 1100), lines), (page(), [])]))

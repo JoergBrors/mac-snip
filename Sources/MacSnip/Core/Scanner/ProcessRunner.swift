@@ -48,16 +48,23 @@ struct ProcessRunner: ProcessRunning {
         process.standardOutput = out
         process.standardError = err
         process.standardInput = FileHandle.nullDevice
+        // Both pipes and the exit are awaited. `waitUntilExit()` is not used: on a background queue it can miss the
+        // exit and wait forever.
+        let group = DispatchGroup()
+        group.enter()
+        process.terminationHandler = { _ in group.leave() }
         return try await withTaskCancellationHandler {
             try Task.checkCancellation()
-            try process.run()
+            do { try process.run() } catch {
+                group.leave()
+                throw error
+            }
             let timer = Task {
                 try await Task.sleep(for: timeout)
                 handle.stop(timeout: true)
             }
             defer { timer.cancel() }
             return try await withCheckedThrowingContinuation { continuation in
-                let group = DispatchGroup()
                 for (pipe, collector, isError) in [(out, output, false), (err, errors, true)] {
                     DispatchQueue.global().async(group: group) {
                         while true {
@@ -69,7 +76,6 @@ struct ProcessRunner: ProcessRunning {
                     }
                 }
                 group.notify(queue: .global()) {
-                    handle.process.waitUntilExit()
                     if handle.timedOut { return continuation.resume(throwing: ScannerError.timedOut) }
                     continuation.resume(returning: ProcessResult(
                         status: handle.process.terminationStatus, output: output.text, errorOutput: errors.text))

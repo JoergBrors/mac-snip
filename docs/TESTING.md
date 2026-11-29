@@ -55,12 +55,16 @@ Results 2026-11-29, Samsung M267x/287x over the network, sane-backends 1.4.0:
 
 The scan area is read for every source: this scanner reports 297 mm for Flatbed and 355.6 mm for ADF. *Auto* reported 355.6 mm while a sheet lay in the feeder and 297 mm later; what it depends on is not
 established.
-*Automatic* paper limits the feeder to the regional paper length; not yet tried with a sheet.
+*Automatic* paper limits the feeder to the regional paper length.
+
+Found 2026-11-29: after the three-sheet scan `ProcessRunner` waited forever in `waitUntilExit()` although
+`scanimage` had ended (stack sample). It now waits for the termination handler; covered by a test with 400 processes.
+The fix has not been repeated with a real scan.
 
 | # | Check | Result |
 | --- | --- | --- |
 | S1 | Real flatbed scan and preview, image correct | transfer passed: 150 dpi color, 1275 × 1784 px, 63 s, 57 progress reports; content not confirmed, preview open |
-| S2 | Multi-page scan from the feeder, empty feeder | one sheet passed (batch mode ended correctly): 150 dpi color, 1275 × 2135 px, 74 s; image upright and legible; whole feeder area leaves an empty strip below an A4 sheet; several sheets and empty feeder open |
+| S2 | Multi-page scan from the feeder, empty feeder | three sheets passed with *Automatic* paper: 3 pages in 201 s, 1275 × 1783 px (about 302 mm instead of 362 mm), 151/90/55 text lines, 3-page PDF; the app did not return afterwards in the test run (fixed, see below); empty feeder open. Earlier: one sheet passed (batch mode ended correctly): 150 dpi color, 1275 × 2135 px, 74 s; image upright and legible; whole feeder area leaves an empty strip below an A4 sheet; several sheets and empty feeder open |
 | S3 | Cancel during a scan; scanner usable afterwards | open |
 | S4 | Resolutions, color modes, paper sizes | open |
 | S5 | Searchable PDF of a real document, rotation, crop | search passed on a printed letter (57 lines, 2247 characters, sample words found); rotated sheets and crop open |

@@ -10,7 +10,8 @@ Latest published release: **1.3.0**. Version **1.8.0** is prepared locally (incl
   capabilities only).
 - Fixed after the real scans: scan area per source; paper *automatic* limits the feeder to regional paper length.
   One real feeder sheet before the fix gave a searchable PDF; the new paper default has not been tried with a sheet.
-- Current preparation: local `make release` of commit `5f34f6f`: arm64 app and DMG accepted by the notary service,
+- Real three-sheet feeder scan showed a hang after `scanimage` ended; fixed (`ProcessRunner`).
+- Superseded, contains the hang: local `make release` of commit `5f34f6f`: arm64 app and DMG accepted by the notary service,
   RELEASABLE; `make check` passed (224 tests, 8 skipped, 0 failures). Not published.
 - Superseded: local `make release` of commit `03cd2ce`: arm64 app and DMG accepted by the notary service, RELEASABLE. Not
   published.
