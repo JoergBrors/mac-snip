@@ -10,7 +10,41 @@ final class AnalysisModel: ObservableObject {
         case analysis(ImageAnalysis)
         case text(String)
     }
+    enum Translation: Equatable {
+        case idle
+        case working
+        case done(String)
+        case failed
+    }
     @Published var content: Content = .working
+    @Published private(set) var translation: Translation = .idle
+    private let translator: any TextTranslating
+    private var translationTask: Task<Void, Never>?
+
+    init(translator: any TextTranslating = AppleIntelligenceTranslator()) { self.translator = translator }
+
+    var targetLanguages: [String] { translator.targetLanguages }
+
+    /// Translates only on request; the result is kept in memory for this window.
+    @discardableResult
+    func translate(into language: String) -> Task<Void, Never>? {
+        guard case .text(let text) = content, !text.isEmpty else { return nil }
+        resetTranslation()
+        translation = .working
+        let translator = self.translator
+        translationTask = Task { [weak self] in
+            let result: Translation
+            do { result = .done(try await translator.translate(text, into: language)) } catch { result = .failed }
+            if !Task.isCancelled { self?.translation = result }
+        }
+        return translationTask
+    }
+
+    func resetTranslation() {
+        translationTask?.cancel()
+        translationTask = nil
+        translation = .idle
+    }
     @Published var image: NSImage?
     /// Full-resolution image of the current result.
     private(set) var source: CGImage?
@@ -19,6 +53,7 @@ final class AnalysisModel: ObservableObject {
 
     func begin(_ image: CGImage, content initial: Content = .working) -> Int {
         generation += 1
+        resetTranslation()
         self.image = NSImage(cgImage: image, size: .zero)
         source = image
         content = initial
@@ -53,6 +88,9 @@ struct AnalysisView: View {
     var anonymize: (CGImage) -> Void = { _ in }
     @State private var showBoxes = true
     let share: (ShareAction, ImageAnalysis) -> Void
+    var preferredLanguage: () -> String = { "" }
+    var rememberLanguage: (String) -> Void = { _ in }
+    @State private var chosenLanguage = ""
 
     var body: some View {
         ScrollView {
@@ -73,6 +111,8 @@ struct AnalysisView: View {
                     if !text.isEmpty {
                         Text(text).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
                         Button(L10n.t("browser.copyText")) { copy(text) }
+                        Divider()
+                        translationSection
                     }
                 case .analysis(let a):
                     result(a)
@@ -82,6 +122,45 @@ struct AnalysisView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minWidth: 440, minHeight: 360)
+    }
+
+    @ViewBuilder private var translationSection: some View {
+        let languages = model.targetLanguages
+        if languages.isEmpty {
+            Text(L10n.t("translate.unavailable")).font(.caption).foregroundStyle(.secondary)
+        } else {
+            let target = TranslationText.target(
+                preferred: chosenLanguage.isEmpty ? preferredLanguage() : chosenLanguage,
+                interface: L10n.t("translate.interfaceLanguage"), available: languages)
+            HStack {
+                Picker(L10n.t("translate.target"), selection: Binding(get: { target }, set: {
+                    chosenLanguage = $0
+                    rememberLanguage($0)
+                    model.resetTranslation()
+                })) {
+                    ForEach(languages, id: \.self) { Text(Self.languageName($0)).tag($0) }
+                }
+                .frame(maxWidth: 280)
+                Button(L10n.t("translate.action")) { model.translate(into: target) }
+                    .disabled(model.translation == .working)
+            }
+            switch model.translation {
+            case .idle:
+                EmptyView()
+            case .working:
+                HStack { ProgressView().controlSize(.small); Text(L10n.t("translate.working")) }
+            case .failed:
+                Text(L10n.t("translate.failed")).foregroundStyle(.red)
+            case .done(let translated):
+                Text(L10n.t("translate.notice")).font(.caption).foregroundStyle(.secondary)
+                Text(translated).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                Button(L10n.t("translate.copy")) { copy(translated) }
+            }
+        }
+    }
+
+    private static func languageName(_ code: String) -> String {
+        Locale(identifier: L10n.t("translate.interfaceLanguage")).localizedString(forIdentifier: code) ?? code
     }
 
     /// The shown result in the form the export understands.

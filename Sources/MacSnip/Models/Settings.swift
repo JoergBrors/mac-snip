@@ -48,6 +48,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var scannerBackend = ""
     var scannerConfigLine = ""
     var scanNotifications = false
+    /// Target language chosen for translating extracted text; empty follows the interface language.
+    var translationLanguage = ""
 
     // Output
     var copyToClipboard = true

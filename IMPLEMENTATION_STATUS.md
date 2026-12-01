@@ -2,6 +2,13 @@
 
 Latest published release: **1.8.0** (2026-11-29), which first publishes 1.4.0 to 1.7.0 as well.
 
+## 1.9.0: translation of extracted text
+
+- Implemented per [ADR 0023](docs/adr/0023-text-translation.md) in the *Extract text* result window.
+- 2026-12-01: `make test`: 232 tests, 8 skipped, 0 failures, including one live English to German translation with the
+  on-device model.
+- **Not verified:** the controls in the running app, long texts and other languages with the real model.
+
 ## 1.8.0: scanners
 
 - Implemented per [ADR 0022](docs/adr/0022-scanner-providers.md): provider interface, ImageCaptureCore and SANE

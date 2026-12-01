@@ -50,6 +50,8 @@ closes an open menu.
 - **⌃⌥O (extract text, OCR):** select an area; the *text visible in it* is read and copied as text, not as a
   picture, for example from a video, a scanned document or an error dialog. A small window shows the progress and
   the result. It starts at once, without the screenshot delay; nothing is saved. Paste with ⌘V.
+- **Translate:** in the result window, choose a language and click *Translate*. Apple Intelligence translates on the
+  Mac (macOS 26 or later); *Copy Translation* puts the result on the clipboard. Translations can contain errors.
 - **⌃⌥I:** capture as usual and see description, facts, links and text.
 - **⌃⌥V:** the same for an image you copied elsewhere.
 - **⌃⌥F:** search the history, for example `invoice yesterday`. All words must match; similar words are found in

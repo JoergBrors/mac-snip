@@ -472,3 +472,11 @@
 "scan.notification.done" = "Scan abgeschlossen";
 "scan.notification.failed" = "Scan fehlgeschlagen";
 "scan.paper.automatic" = "Automatisch";
+"translate.interfaceLanguage" = "de";
+"translate.target" = "Übersetzen in";
+"translate.action" = "Übersetzen";
+"translate.working" = "Wird übersetzt …";
+"translate.failed" = "Die Übersetzung ist fehlgeschlagen.";
+"translate.notice" = "Übersetzt mit Apple Intelligence auf diesem Mac. Die Übersetzung kann Fehler enthalten.";
+"translate.copy" = "Übersetzung kopieren";
+"translate.unavailable" = "Übersetzen benötigt Apple Intelligence (macOS 26 oder neuer, in den Systemeinstellungen eingeschaltet).";

@@ -141,6 +141,15 @@ final class InterfaceScreenshotTests: XCTestCase {
             .frame(width: 520, height: 620)), "analysis-de")
     }
 
+    func testScreenshotTextTranslation() async throws {
+        L10n.setLanguage(.de)
+        let model = AnalysisModel()
+        _ = model.begin(makeImage(width: 480, height: 160, gray: 0.7),
+                        content: .text("The window is open.\nPlease close the door."))
+        record(try await snapshot(AnalysisView(model: model, copy: { _ in }, share: { _, _ in })
+            .frame(width: 520, height: 520)), "text-translation-de")
+    }
+
     func testScreenshotAdvancedResults() async throws {
         L10n.setLanguage(.de)
         let advanced = AdvancedAnalysis(

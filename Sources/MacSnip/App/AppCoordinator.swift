@@ -19,7 +19,7 @@ final class AppCoordinator {
     private var browserWindow: NSWindow?
     private var browserModel: LibraryBrowserModel?
     private var analysisWindow: NSWindow?
-    private let analysisModel = AnalysisModel()
+    private let analysisModel = AnalysisModel(translator: AppleIntelligenceTranslator())
     private var scannerWindow: NSWindow?
     private var scannerModel: ScannerSessionModel?
     private lazy var imageCapture = ImageCaptureService()
@@ -534,7 +534,9 @@ final class AppCoordinator {
                             window?.contentView
                         }
                     }
-                })
+                },
+                preferredLanguage: { [weak self] in self?.settings.settings.translationLanguage ?? "" },
+                rememberLanguage: { [weak self] in self?.settings.settings.translationLanguage = $0 })
             analysisWindow = AnalysisPanel.make(NSHostingController(rootView: view))
         }
         analysisWindow?.title = L10n.t("analysis.title")

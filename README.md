@@ -28,7 +28,7 @@ Requirements: macOS 14 or newer. Built for Apple Silicon; a Universal Binary is 
 | ⌃⌥D | repeat last capture |
 | ⌃⌥H | open image history |
 | ⌃⌥F | smart image search |
-| ⌃⌥O | extract text from the screen |
+| ⌃⌥O | extract text from the screen, with optional on-device translation |
 | ⌃⌥I | capture and analyze |
 | ⌃⌥V | analyze clipboard image |
 | ⌃⌥K | camera (iPhone, built-in, USB) |
@@ -92,7 +92,7 @@ brew install --cask joergbrors/tap/macsnip
 ```
 
 Notarized builds for Apple silicon are on the [Releases page](https://github.com/JoergBrors/mac-snip/releases).
-Installation: [release notes](docs/releases/v1.8.0.md).
+Installation: [release notes](docs/releases/v1.9.0.md).
 
 ## Build, install, launch
 

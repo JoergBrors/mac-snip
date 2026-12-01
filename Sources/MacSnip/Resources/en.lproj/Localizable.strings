@@ -472,3 +472,11 @@
 "scan.notification.done" = "Scan finished";
 "scan.notification.failed" = "Scan failed";
 "scan.paper.automatic" = "Automatic";
+"translate.interfaceLanguage" = "en";
+"translate.target" = "Translate into";
+"translate.action" = "Translate";
+"translate.working" = "Translating …";
+"translate.failed" = "The translation failed.";
+"translate.notice" = "Translated with Apple Intelligence on this Mac. The translation may contain errors.";
+"translate.copy" = "Copy Translation";
+"translate.unavailable" = "Translation requires Apple Intelligence (macOS 26 or later, turned on in System Settings).";

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0 – 2026-12-01
+
+Release notes: [docs/releases/v1.9.0.md](docs/releases/v1.9.0.md).
+
+### Added
+
+- Extracted text can be translated on request with Apple Intelligence on the Mac (macOS 26+, ADR 0023).
+
 ## 1.8.0 – 2026-11-29
 
 Release notes: [docs/releases/v1.8.0.md](docs/releases/v1.8.0.md). First publication of 1.4.0 to 1.7.0 as well.
