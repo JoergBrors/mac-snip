@@ -1,5 +1,26 @@
 # MacSnip
 
+**Capture anything. Find everything. Keep it private.**
+
+MacSnip is a free, open-source, native macOS menu bar app that turns screenshots, photos and scans into searchable information. Capture a region, extract text, find previous images and, on supported Macs, use Apple Intelligence to generate descriptions and structured metadata locally.
+
+[Download for Apple Silicon](https://github.com/JoergBrors/mac-snip/releases/latest) · [Install with Homebrew](#download) · [User guide](docs/USER-GUIDE.md) · [Report an issue](https://github.com/JoergBrors/mac-snip/issues/new)
+
+**Built for:** IT professionals, developers, support teams and anyone who regularly captures information on a Mac.
+
+## Why MacSnip?
+
+- Capture once, find it again: optional searchable image history and OCR.
+- Keep image analysis local: no cloud AI service or telemetry required.
+- Work beyond screenshots: camera and scanner input, structured metadata and hardware label extraction.
+- Use a native macOS workflow: customizable shortcuts, clipboard and file output.
+
+Requires macOS 14 or newer; published builds target Apple Silicon. Advanced AI features depend on the macOS version and Apple Intelligence availability. Camera and scanner compatibility varies; see [known limitations](IMPLEMENTATION_STATUS.md).
+
+If MacSnip is useful to you, consider starring the repository or sharing feedback.
+
+## Features
+
 A lightweight, native macOS screenshot tool for the menu bar. Press **⌃⌥W**, drag a region, paste with **⌘V**.
 
 - **On-device AI:** Apple Intelligence describes, structures and makes your screenshots searchable
@@ -10,9 +31,9 @@ A lightweight, native macOS screenshot tool for the menu bar. Press **⌃⌥W**,
 - Optional image history, also for clipboard images, with on-device descriptions (Vision, Apple Intelligence),
   a browser and at most 5 % disk use; one `.metadaten.json` per saved image
 - Text extraction from the screen, instant analysis and a smart search of the image history
-- Eleven global shortcuts, each changeable ([overview](#shortcuts))
+- Customizable global shortcuts ([overview](#shortcuts))
 - Optional preview thumbnail, launch at login
-- English and German; no network access, telemetry or third-party dependencies
+- English and German; local image analysis without cloud AI or telemetry (optional network-connected devices may require local network access)
 
 Requirements: macOS 14 or newer. Built for Apple Silicon; a Universal Binary is optional.
 
@@ -134,3 +155,7 @@ ID and notarization: see [Signing](docs/SIGNING.md), [Notarization](docs/NOTARIZ
 [Status and known limitations](IMPLEMENTATION_STATUS.md)
 
 MIT License.
+
+## Project promotion
+
+[Press kit](marketing/PRESS-KIT.md) · [Product descriptions](marketing/PRODUCT-DESCRIPTION.md) · [Marketing resources](marketing/README.md)
